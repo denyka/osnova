@@ -37,3 +37,15 @@ updates:
           - "*"
     commit-message:
       prefix: "ci"
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      pre-commit:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"

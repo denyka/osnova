@@ -1,6 +1,7 @@
-# Development process and scratch (SPEC 3.10, 5)
+# Development process and scratch, and the link into it that the superpowers plugin places
 .dev/
 .tmp/
+.superpowers
 # OS noise
 .DS_Store
 .AppleDouble
@@ -20,6 +21,11 @@
 *.key
 *.p12
 *.pfx
+*.ppk
+*.jks
+*.keystore
+*.kdbx
+.netrc
 .env
 .env.*
 # placeholder templates are tracked on purpose (SPEC 11.2)

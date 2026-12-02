@@ -14,6 +14,10 @@ indent_style = tab
 [*.{sh,bash,zsh}]
 indent_size = 4
 
+# Shell without an extension: commands in bin/ and the rc entries
+[{bin/*,.bashrc,.bash_profile,.zshrc,.zshenv}]
+indent_size = 4
+
 [*.py]
 indent_size = 4
 

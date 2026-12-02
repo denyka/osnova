@@ -18,9 +18,9 @@ t_assert_file "${pin}"
 # all: every workflow plus the action, HQ's lint workflow included (universal rules:
 # pins, no emulation, no privileged trigger, no expression inside a run block).
 all=("${wfs[@]}" "${action}")
-# own: the project's files. lint.yml is HQ's verbatim (SPEC 10, 14), so it is exempt
-# from the permitted third-party set, persist-credentials, the pinned runners, the
-# BuildKit pin, artifact retention and the Trivy pin rules.
+# own: the project's files. lint.yml is HQ's verbatim (SPEC 10), so it is exempt
+# from the permitted third-party set, persist-credentials, the BuildKit pin, artifact
+# retention and the Trivy pin rules; its runner is pinned like the rest (below).
 own=("${action}")
 for f in "${wfs[@]}"; do [[ "${f}" == .github/workflows/lint.yml ]] || own+=("${f}"); done
 
@@ -109,11 +109,13 @@ done
 # top-level permissions: every workflow is exactly contents: read
 top() { awk '/^permissions:/{p=1;next} p&&/^([^ ]|$)/{p=0} p{print}' "$1" | sed 's/^  //' | paste -sd' ' -; }
 t_assert_eq "contents: read" "$(top .github/workflows/lint.yml)" "lint: contents: read"
+t_assert_eq "    runs-on: ubuntu-24.04" "$(grep -E '^ +runs-on:' .github/workflows/lint.yml)" "lint: one job, on the pinned runner"
 # HQ's hadolint step: where a Dockerfile exists, the x86_64 binary verified against tools.sha256
-t_assert_grep "^        if: hashFiles\('\*\*/Dockerfile'\) != ''$" .github/workflows/lint.yml
-t_assert_grep 'hadolint-Linux-x86_64' .github/workflows/lint.yml
-job_has .github/workflows/lint.yml pre-commit 'sha256sum --check --strict --ignore-missing "\$\{GITHUB_WORKSPACE\}/\.github/tools\.sha256"'
-t_assert_grep '^[0-9a-f]{64}  hadolint-Linux-x86_64$' .github/tools.sha256
+t_assert_grep "hashFiles\('\*\*/Dockerfile', " .github/workflows/lint.yml
+job_has .github/workflows/lint.yml pre-commit 'verify "hadolint-\$\{HADOLINT_VERSION\}-Linux-x86_64"'
+job_has .github/workflows/lint.yml pre-commit 'SUMS="\$\{GITHUB_WORKSPACE\}/\.github/tools\.sha256"'
+hadolint="$(sed -nE 's/^  HADOLINT_VERSION: "(v[0-9.]+)"$/\1/p' .github/workflows/lint.yml)"
+t_assert_grep "^[0-9a-f]{64}  hadolint-${hadolint:-none}-Linux-x86_64\$" .github/tools.sha256
 t_assert_eq "contents: read" "$(top "${ci}")" "ci: contents: read"
 t_assert_eq "contents: read" "$(top "${rel}")" "release: contents: read at the top"
 t_assert_eq "contents: read" "$(top "${w}")" "watch: contents: read at the top"
@@ -181,12 +183,14 @@ t_assert_grep "printf '%s\.tags=" "${action}"
 t_assert_grep 'out="type=image,name=\$\{REGISTRY\}/\$\{name\}"$' "${action}"
 t_assert_grep '%s\.output=%s,push-by-digest=true,name-canonical=true,push=true' "${action}"
 t_assert_grep '^        set: \$\{\{ steps\.cfg\.outputs\.push \}\}$' "${action}"
-t_assert_grep 'cache-to=type=gha,scope=gate-%s-%s,mode=max' "${action}"
+# one cache scope per architecture, image and UTC day: an upgrade layer lives a day at most (SPEC 8.10)
+t_assert_grep 'cache-to=type=gha,scope=gate-%s-%s-%s,mode=max' "${action}"
+t_assert_grep '^ +day="\$\(date -u \+%Y%m%d\)"$' "${action}"
 t_assert_not_grep '\*\.cache-' "${action}"
 t_assert_grep 'startswith\("sha256:"\)' "${action}"
 t_assert_grep 'push-by-digest=true' "${action}"
 t_assert_grep 'provenance: mode=max' "${action}"
-t_assert_grep 'cache-from=type=gha,scope=gate-%s-%s' "${action}"
+t_assert_grep 'cache-from=type=gha,scope=gate-%s-%s-%s' "${action}"
 # the SBOM generator is pinned by tag and digest (SPEC 8.9)
 t_assert_grep '^        sbom: generator=docker/buildkit-syft-scanner:[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]{64}$' "${action}"
 # both bakes share one CREATED and its SOURCE_DATE_EPOCH, so the image configs agree

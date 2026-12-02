@@ -1,4 +1,9 @@
 minimum_pre_commit_version: "4.0.0"
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+# nvm's Node too; unset, pre-commit downloads the newest release, alphas included
+default_language_version:
+  node: system
 
 repos:
   - repo: https://github.com/hadolint/hadolint
@@ -44,7 +49,7 @@ repos:
     hooks:
       - id: yamllint
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: 5b5dddc4fb0f83c3ea1fc5616fa63e115dce83e0  # frozen: v0.49.1
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
     hooks:
       - id: markdownlint
   - repo: https://github.com/rhysd/actionlint
@@ -58,3 +63,19 @@ repos:
         entry: bash tests/run.sh
         language: system
         pass_filenames: false
+  # SPEC 12: no commit carries an AI attribution; installed at commit-msg
+  # by default_install_hook_types, so it reads the message, never the files.
+  - repo: local
+    hooks:
+      - id: no-ai-attribution
+        name: no AI attribution in the commit message
+        language: pygrep
+        # yamllint disable-line rule:line-length
+        entry: '(?i)^(\s|[>*+-])*co-authored-by:.*(claude|anthropic|codex|openai)|(^|[^a-z])generated (with|by) .*(claude|anthropic|codex|openai)'
+        stages: [commit-msg]
+  # SPEC 12: the workflows are linted for injection and permission flaws
+  # locally and in CI; a repository without GitHub workflows omits the hook.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
+    hooks:
+      - id: zizmor

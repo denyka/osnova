@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 2026.10.21 |
-| Status | APPROVED by owner, 2026-10-19; revision 2026-10-20 proposed after the first review and revision 2026-10-21 after the first gate run, both pending the owner's approval; the upstream-tracking declaration of 2026-10-21 (HQ SPEC 14) approved by owner |
+| Version | 2026.12.02 |
+| Status | APPROVED by owner, 2026-10-19; revision 2026-10-20 proposed after the first review and revision 2026-10-21 after the first gate run, both pending the owner's approval; the upstream-tracking declaration of 2026-10-21 (HQ SPEC 14) approved by owner; revision 2026-12-02, the alignment with HQ 1.6, approved by owner |
 | Owner | Denys Neichev |
 | Scope | The whole `osnova` repository, the images it publishes and the pipeline that publishes them |
 
@@ -698,8 +698,10 @@ The rules behind principle 9, each held by `tests/workflows.sh`:
   ready for review.
 - Pull request workflows cancel a superseded run of the same branch;
   the release never cancels (section 8.8).
-- The pull request gate builds with the GitHub Actions layer cache;
-  the release never does (section 8.3, step 2).
+- The pull request gate builds with the GitHub Actions layer cache, one
+  scope per architecture, image and UTC day: a cached upgrade layer lives
+  one day at most, so the gate scans the packages a release built that
+  day would carry. The release never uses the cache (section 8.3, step 2).
 - The watch is two short jobs: one resolves six bases and scans six
   published images, the other dispatches or exits (section 9).
 - Schedules avoid the top of the hour, when shared runners queue.
@@ -749,7 +751,7 @@ the rest of the ruleset.
 
 | Workflow | Source | What it proves |
 | --- | --- | --- |
-| `lint.yml` | HQ template, verbatim | every pre-commit hook including hadolint, gitleaks over tree and history, frozen hook revisions, `make test` |
+| `lint.yml` | HQ template, verbatim | every pre-commit hook including hadolint and zizmor, the hashed pre-commit requirements against the vulnerability database, gitleaks over tree and history, every hook revision and action pin the commit its tag names, `make test` |
 | `ci.yml` | this repository | one job per architecture, native: resolve, build, Trivy gate, smoke suite under both contracts for every image; nothing pushed |
 
 `watch.yml` and `release.yml` never run on a pull request. HQ's
@@ -780,9 +782,11 @@ blocks:
 | `digests` | print the live base digests the next build would use |
 
 `make test` runs every suite in section 12; the smoke suite runs there
-only when `OSNOVA_SMOKE_IMAGE` names an image, and reports itself skipped
-otherwise, so a checkout without Docker still has a green gate for
-everything that does not need one.
+only when `OSNOVA_SMOKE_IMAGE` names an image, and reports a local-only
+skip otherwise, never a pass, so a checkout without Docker still has a
+green gate for everything that does not need one. The skip never fails
+CI's lint job: `ci.yml` and `release.yml` run the suite on every image
+they build.
 
 ## 12. Tests
 
@@ -800,7 +804,9 @@ verbatim. One suite per concern:
 | `tests/smoke.sh` | section 7.4, when `OSNOVA_SMOKE_IMAGE` is set |
 
 Every suite sources the harness, ends with `t_finish`, touches nothing
-outside a `mktemp -d` scratch, and uses synthetic values.
+outside a `t_scratch` directory, which the harness's exit handler removes
+(a suite sets no exit trap of its own but the smoke suite's, which removes
+its containers and then calls the harness's), and uses synthetic values.
 
 ## 13. Claude layer
 
@@ -824,9 +830,9 @@ as an amendment so the fleet audit stops reporting it:
 | HQ rule | osnova | Why | Amendment proposed |
 | --- | --- | --- | --- |
 | Every workflow holds `contents: read` and pushes nothing | the release and watch workflows hold the scopes of 8.9 and 9 | a publishing repository publishes; scopes are per job and minimal | accepted in HQ SPEC 11.2 as the publishing shape (no pull request trigger, `contents: read` at the top, per-job `packages`, `id-token`, `attestations`, `contents: write`); still outside that set and reported by HQ's audit: `actions: read` and `issues: write` in the failure report, `actions: write` in the watch's dispatch job |
-| The SPEC version is the repository version and a release bumps both | the SPEC version is its revision date and no release bumps it (section 17) | a release changes no interface, so the repository has no version but the date of each build | calendar versioning is accepted (HQ SPEC 14); the SPEC-version rule itself stands and this row remains |
+| `spec_version`: the SPEC version is the repository version and a release bumps both | the SPEC version is its revision date and no release bumps it (section 17) | a release changes no interface, so the repository has no version but the date of each build | calendar versioning is accepted (HQ SPEC 14); the SPEC-version rule itself stands and this row remains |
 | A `docker_bake` repository carries HQ's `workflow_docker_bake.yml` as `docker_bake.yml` | not carried; `ci.yml` is its superset on both architectures | the template would rebuild every image on every pull request for an answer `ci.yml` already gives (principle 9) | the rule accepts a project workflow that carries the template's steps, listed: hadolint, Trivy configuration scan, bake, image scan |
-| Runners pinned to one OS release | HQ's `lint.yml` runs on `ubuntu-latest` | the workflow is carried verbatim; `tests/workflows.sh` exempts it from this check; its downloads are now verified against `.github/tools.sha256` | declined in HQ: a pinned runner label rots with no bump mechanism |
+| Every fleet repository carries `makefile_release.fragment`: `make release-cut` and `make release` run HQ's release tool | not carried; no Makefile target cuts, tags or publishes a release | releases are unattended (section 8.1): `release.yml` alone tags and publishes, and a `make release` would push a tag nothing builds from; the owner's manual path is the dispatch of `docs/how_to/run_a_release.md` | none: HQ SPEC 14 already lets a repository with its own release mechanism declare the block |
 
 The base resolved at build, the inline package-rule ignores, the root
 init image and its Trivy exemption are no longer deviations: HQ carries
@@ -893,7 +899,7 @@ No tutorials. A page that duplicates another is cut to a link.
 
 ## 17. Versioning and release
 
-Image releases are calendar-versioned dated builds (section 8.2): the git
+Calendar versioning, `vYYYY.MM.DD`: image releases are dated builds (section 8.2): the git
 tag is `vYYYY.MM.DD`, the image tag `YYYY.MM.DD`, `latest` moves last
 (section 8.3), retention follows section 8.7, and every release is
 unattended (section 8.1). This file's version is its revision date

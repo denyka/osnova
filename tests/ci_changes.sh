@@ -8,8 +8,7 @@ script="${T_ROOT}/.github/ci_changes.sh"
 t_assert_file .github/ci_changes.sh
 if [[ -x "${script}" ]]; then t_ok "ci_changes.sh is executable"; else t_fail "ci_changes.sh is not executable"; fi
 
-scratch="$(mktemp -d)"
-trap 'rm -rf "${scratch}"; [[ "${_T_FAILED}" -eq 0 ]] || exit 1' EXIT
+declare scratch; t_scratch scratch
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 
 classify() { bash "${script}" --classify; }

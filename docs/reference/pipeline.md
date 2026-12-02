@@ -34,15 +34,16 @@ generator image by tag and digest, because BuildKit writes the provenance.
 
 ## lint.yml
 
-HQ's lint workflow, verbatim. It installs hadolint, pinned and verified
-against `.github/tools.sha256`, where a Dockerfile exists, because the
-hadolint hook shells out to a binary the runner does not ship.
+HQ's lint workflow, verbatim, on the pinned `ubuntu-24.04` runner. Every
+tool it installs is pinned in its `env` block; the downloads (hadolint where
+a Dockerfile exists, Trivy for the requirements audit) are each verified
+against their own line in `.github/tools.sha256`.
 
 | Item | Value |
 | --- | --- |
-| Trigger | push to `main`, pull request to `main` |
+| Trigger | push to `main`, pull request to `main`; `workflow_call` is HQ's and unused here |
 | Permissions | `contents: read` |
-| Job `pre-commit` | 20 minutes, check name `pre-commit + make test`: installs hadolint and the pinned pre-commit from `.github/requirements.txt`, runs every hook on every file (including `make test`), then gitleaks over history and tree |
+| Job `pre-commit` | 20 minutes, check name `pre-commit + make test`: sets up Python, Node.js and Go, installs hadolint, Trivy and the pinned pre-commit from `.github/requirements.txt`, runs every hook on every file but `tests`, audits `.github` with Trivy (HIGH and CRITICAL fail), runs gitleaks over history and tree, checks every hook revision and action pin against the commit its tag names, then `make test` |
 | Concurrency | cancels a superseded run of the same ref |
 
 ## ci.yml
@@ -70,7 +71,8 @@ Steps of `verify`:
 3. Resolve the bases with `tools/resolve_bases.sh`.
 4. The composite action in verify mode with the cache on: the GitHub
    Actions layer cache through `docker/bake-action`, one cache scope per
-   target and architecture.
+   target, architecture and UTC day (`gate-<arch>-<target>-<YYYYMMDD>`), so
+   a cached upgrade layer is never older than a day.
 5. `trivy config --ignorefile .trivyignore.yaml --exit-code 1 --severity HIGH,CRITICAL images`,
    once, on amd64; Trivy does not load the YAML ignore file by itself, so the
    flag names it. The file waives `AVD-DS-0002` (no `USER`) for the two Dockerfiles that state

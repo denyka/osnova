@@ -80,8 +80,12 @@ runs:
         MODE: ${{ inputs.mode }}
         INPUT_CREATED: ${{ inputs.created }}
         INPUT_EPOCH: ${{ inputs.source_date_epoch }}
-      run: |
+      # every value written to GITHUB_ENV is first held to a strict single-line form below
+      run: |  # zizmor: ignore[github-env]
         set -euo pipefail
+        [[ "${PLATFORM}" =~ ^linux/(amd64|arm64)$ ]] || { printf 'bad platform: %s\n' "${PLATFORM}" >&2; exit 1; }
+        [[ "${REGISTRY}" =~ ^[a-z0-9.-]+(/[a-z0-9._-]+)*$ ]] ||
+          { printf 'bad registry: %s\n' "${REGISTRY}" >&2; exit 1; }
         # every line is BASE_<NAME>=<tag>@sha256:<64 hex>; anything else is a resolver bug
         re='^BASE_[A-Z0-9]+=[a-z0-9.-]+:[a-z0-9.-]+@sha256:[0-9a-f]{64}$'
         while IFS= read -r line; do
@@ -111,6 +115,8 @@ runs:
         } >> "${GITHUB_ENV}"
         # an empty VERSION would override the bake default, so it is exported only when set
         if [[ -n "${OSNOVA_VERSION:-}" ]]; then
+          [[ "${OSNOVA_VERSION}" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$ ]] ||
+            { printf 'bad version: %s\n' "${OSNOVA_VERSION}" >&2; exit 1; }
           printf 'VERSION=%s\n' "${OSNOVA_VERSION}" >> "${GITHUB_ENV}"
         elif [[ "${MODE}" == publish ]]; then
           printf 'publish mode needs OSNOVA_VERSION\n' >&2
@@ -134,10 +140,12 @@ runs:
           printf 'set<<EOF\n'
           # the release applies upstream patches: a cached upgrade layer would skip them (SPEC 8.3)
           if [[ "${CACHE}" == 'true' ]]; then
-            # one scope per target: sharing one would let the exports overwrite each other
+            # one scope per target: sharing one would let the exports overwrite each other. And per UTC
+            # day: the base digest alone keys the upgrade layer, which would outlive upstream fixes (SPEC 8.10)
+            day="$(date -u +%Y%m%d)"
             while read -r name _; do
-              printf '%s.cache-from=type=gha,scope=gate-%s-%s\n' "${name}" "${arch}" "${name}"
-              printf '%s.cache-to=type=gha,scope=gate-%s-%s,mode=max\n' "${name}" "${arch}" "${name}"
+              printf '%s.cache-from=type=gha,scope=gate-%s-%s-%s\n' "${name}" "${arch}" "${name}" "${day}"
+              printf '%s.cache-to=type=gha,scope=gate-%s-%s-%s,mode=max\n' "${name}" "${arch}" "${name}" "${day}"
             done <<<"${list}"
           fi
           printf 'EOF\n'
@@ -201,7 +209,7 @@ runs:
     # token itself exists for the whole job (SPEC 4.2).
     - name: Log in to the registry
       if: inputs.mode == 'publish'
-      uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: ghcr.io
         username: ${{ inputs.registry_username }}
