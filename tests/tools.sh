@@ -6,9 +6,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/lib/harness.sh"
 cd "${T_ROOT}" || exit 1
 
-scratch="$(mktemp -d "${TMPDIR:-/tmp}/osnova.XXXXXX")"
-# chained with the harness trap: remove the scratch, keep the failure guarantee
-trap 'rm -rf "${scratch}"; [[ "${_T_FAILED}" -eq 0 ]] || exit 1' EXIT
+declare scratch; t_scratch scratch
 mkdir -p "${scratch}/bin" "${scratch}/home"
 export HOME="${scratch}/home" TMPDIR="${scratch}"
 export PATH="${scratch}/bin:/usr/bin:/bin"

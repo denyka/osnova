@@ -2,9 +2,8 @@
 
 .DEFAULT_GOAL := help
 
-PRE_COMMIT ?= pre-commit
-
-.PHONY: help lint format test install-hooks clean build smoke scan digests
+PRE_COMMIT_BIN ?= pre-commit
+.PHONY: help lint format test
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "\nosnova — make targets\n"} \
@@ -15,20 +14,22 @@ help: ## Show this help
 
 ##@ Quality
 
-lint: ## Run every linter (pre-commit on all files)
-	@$(PRE_COMMIT) run --all-files
+lint: ## Run every linter (pre-commit on all files; the suites run in make test)
+	@SKIP=tests $(PRE_COMMIT_BIN) run --all-files
 
 format: ## Auto-fix whitespace and end-of-file
-	@$(PRE_COMMIT) run trailing-whitespace --all-files
-	@$(PRE_COMMIT) run end-of-file-fixer --all-files
+	-@$(PRE_COMMIT_BIN) run trailing-whitespace --all-files
+	@$(PRE_COMMIT_BIN) run end-of-file-fixer --all-files
 
 test: ## Run every suite under tests/
 	@bash tests/run.sh
 
+.PHONY: install-hooks clean build smoke scan digests
+
 ##@ Development
 
 install-hooks: ## Install the pre-commit git hooks
-	@$(PRE_COMMIT) install
+	@$(PRE_COMMIT_BIN) install
 
 clean: ## Remove throwaway scratch and editor leftovers
 	@rm -rf .tmp/ ./*.bak ./*.orig

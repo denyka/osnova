@@ -9,6 +9,18 @@ the versioning scheme is the one `docs/SPEC.md` states.
 
 ### Changed
 
+- Aligned with HQ 1.6: the lint workflow is HQ's current template, on the pinned `ubuntu-24.04` runner, so the section 14 runner deviation is gone; it also audits the hashed pre-commit requirements with Trivy and checks every action pin against the commit its tag names.
+- The zizmor and no-AI-attribution hooks, the pre-commit Dependabot entry, HQ's current hygiene, Makefile quality block, test harness and runner.
+- The composite build action holds every value it writes to `GITHUB_ENV` to a strict single-line form.
+- The pull request gate's layer cache has one scope per UTC day: the base digest alone keyed the upgrade layer, so the gate scanned packages upstream had since fixed and failed where a release passed.
+- The smoke suite without an image is a local-only skip, not a pass; the suites take their scratch from the harness.
+- The Makefile release block is declared a deviation (SPEC 14): releases stay unattended.
+- Pins: `docker/login-action` 4.8.0, `sigstore/cosign-installer` 4.1.4, markdownlint-cli 0.50.1, Trivy 0.76.2, the pip group; this takes in Dependabot's #11 and #12.
+
+## [2026.10.23] - 2026-10-23
+
+### Changed
+
 - The lint workflow is HQ's template verbatim again: the hadolint step comes from the template, so the section 14 row that declared the added step is gone.
 - The base resolved at build, the inline package-rule ignores, the root init image and its Trivy exemption are declared as HQ's upstream-tracking class (SPEC 1) instead of four deviations; the statement `# init image: PID 1 runs as root` stands above each `FROM scratch`, and the dead `DL3005` ignore is dropped.
 

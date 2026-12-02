@@ -77,7 +77,8 @@ jobs:
           } >> "${GITHUB_OUTPUT}"
 
       - name: Build, scan and boot
-        uses: ./.github/actions/build_and_verify
+        # zizmor's self-repository form ($/) is refused by the pinned actionlint
+        uses: ./.github/actions/build_and_verify  # zizmor: ignore[self-repository]
         with:
           platform: linux/amd64
           bases: ${{ steps.resolve.outputs.bases }}
@@ -121,7 +122,8 @@ jobs:
           } >> "${GITHUB_OUTPUT}"
 
       - name: Build, scan and boot
-        uses: ./.github/actions/build_and_verify
+        # zizmor's self-repository form ($/) is refused by the pinned actionlint
+        uses: ./.github/actions/build_and_verify  # zizmor: ignore[self-repository]
         with:
           platform: linux/arm64
           bases: ${{ steps.resolve.outputs.bases }}

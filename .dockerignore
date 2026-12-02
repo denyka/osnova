@@ -9,6 +9,16 @@
 *.pfx
 id_rsa
 id_ed25519
+id_ecdsa
+.claude
+.codex
+.docker
+.npmrc
+.netrc
+*.tfvars
+*.tfplan
+*.age
+.vault_pass*
 node_modules
 __pycache__
 .venv

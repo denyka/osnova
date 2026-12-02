@@ -11,7 +11,8 @@
 
 image="${OSNOVA_SMOKE_IMAGE:-}"
 if [[ -z "${image}" ]]; then
-    t_ok "skipped: OSNOVA_SMOKE_IMAGE is unset (make smoke IMAGE=<ref> runs it)"
+    # not CI's lint job's to run: ci.yml and release.yml run it on every image they build
+    t_skip_local "OSNOVA_SMOKE_IMAGE is unset (make smoke IMAGE=<ref> runs it)"
     t_finish
     exit $?
 fi
@@ -26,7 +27,7 @@ docker info --format 'host: docker {{.ServerVersion}}, kernel {{.KernelVersion}}
 containers=()
 podman_containers=()
 machine_ids=()
-errdir="$(mktemp -d)"
+declare errdir; t_scratch errdir
 cleanup() {
     local c
     for c in "${containers[@]:-}"; do
@@ -35,11 +36,10 @@ cleanup() {
     for c in "${podman_containers[@]:-}"; do
         [[ -n "${c}" ]] && podman rm -f "${c}" >/dev/null 2>&1
     done
-    rm -rf "${errdir}"
     return 0
 }
-# Chained with the harness trap: remove containers, keep the failure guarantee.
-trap 'cleanup; [[ "${_T_FAILED}" -eq 0 ]] || exit 1' EXIT
+# The containers go first, then the harness's own exit handler: the scratch and the failure guarantee.
+trap 'cleanup; _t_exit' EXIT
 
 # wait_running CONTAINER: true when systemd reports running within 60 s
 wait_running() {
