@@ -16,7 +16,7 @@ FROM ${BASE_IMAGE} AS build
 # sudo fails even for root (SPEC 6.3).
 # hadolint ignore=DL3041
 RUN microdnf upgrade -y \
-    && microdnf install -y systemd python3 python3-dnf sudo ca-certificates \
+    && microdnf install -y systemd python3 python3-dnf sudo ca-certificates dnf \
     && microdnf clean all \
     && rm -rf /var/cache/dnf /var/cache/yum /usr/share/man /usr/share/locale/* /var/log/* \
     && find /usr/share/doc \( -type f -o -type l \) ! -name copyright -delete \

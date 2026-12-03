@@ -61,9 +61,14 @@ t_assert_grep '^    && chmod 0600 /etc/shadow$' images/el/Dockerfile
 t_assert_eq 1 "$(grep -c '^[^#].*/etc/shadow' images/el/Dockerfile | tr -d ' ')" "el: /etc/shadow is touched once"
 t_assert_not_grep '/etc/shadow' images/deb/Dockerfile
 t_assert_grep 'rm -rf /var/cache/dnf /var/cache/yum' images/el/Dockerfile
-t_assert_grep 'microdnf install -y systemd python3 python3-dnf sudo ca-certificates \\$' images/el/Dockerfile
+t_assert_grep 'microdnf install -y systemd python3 python3-dnf sudo ca-certificates dnf \\$' images/el/Dockerfile
 t_assert_grep 'apt-get upgrade -y' images/deb/Dockerfile
-t_assert_grep 'apt-get install -y --no-install-recommends systemd systemd-sysv python3 python3-apt sudo ca-certificates \\$' images/deb/Dockerfile
+t_assert_grep 'apt-get install -y --no-install-recommends systemd systemd-sysv python3 python3-apt sudo ca-certificates dbus \\$' images/deb/Dockerfile
+# SPEC 6.2: dnf's command line on el, the system bus on deb, each in its family only
+t_assert_grep '^    && microdnf install -y [^#]*[[:space:]]dnf([[:space:]]|$)' images/el/Dockerfile
+t_assert_not_grep '(install|-y)[^#]*[[:space:]]dbus([[:space:]]|\\|$)' images/el/Dockerfile
+t_assert_grep '^    && apt-get install -y --no-install-recommends [^#]*[[:space:]]dbus([[:space:]]|$)' images/deb/Dockerfile
+t_assert_not_grep '(install|-y)[^#]*[[:space:]]dnf([[:space:]]|\\|$)' images/deb/Dockerfile
 t_assert_grep 'rm -f /usr/bin/pebble' images/deb/Dockerfile
 t_assert_grep 'rm -rf /var/lib/apt/lists/\* /var/cache/apt/\*' images/deb/Dockerfile
 t_assert_grep '^ARG DEBIAN_FRONTEND=noninteractive$' images/deb/Dockerfile

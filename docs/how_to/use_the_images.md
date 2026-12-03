@@ -85,8 +85,8 @@ make smoke IMAGE=ghcr.io/denyka/osnova/debian13:latest
 ## The apt cache
 
 The `deb` images ship without package lists. Run `apt-get update` before
-the first `apt-get install`. The `el` images use `microdnf`, which needs no
-such step.
+the first `apt-get install`. The `el` images carry `dnf` and `microdnf`,
+neither of which needs such a step.
 
 ## Pinning
 
