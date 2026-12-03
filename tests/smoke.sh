@@ -89,8 +89,15 @@ assert_contract() {
         # what sudo's PAM stack saw: the caller, its capabilities, the shadow file and the lookup
         docker exec "${1}" sh -c 'id; grep -E "^(CapEff|NoNewPrivs|Seccomp):" /proc/self/status; ls -ln /etc/shadow /etc/passwd; getent shadow root >/dev/null 2>&1; echo "getent shadow root: exit $?"; grep -E "^(passwd|shadow):" /etc/nsswitch.conf; grep -c selinuxfs /proc/filesystems; findmnt -n -o FSTYPE,OPTIONS /' >&2 2>&1 || true
     fi
-    if docker exec "${1}" sh -c 'command -v microdnf' >/dev/null 2>&1; then
-        docker exec "${1}" microdnf install -y cronie >/dev/null 2>&1 && svc=crond || svc=""
+    # the baseline of SPEC 6.2 at run time: dnf's command line on el, a system bus that answers on deb
+    if docker exec "${1}" sh -c 'command -v rpm' >/dev/null 2>&1; then
+        if out="$(docker exec "${1}" dnf --version 2>&1)"; then t_ok "${2}: dnf --version succeeds"; else t_fail "${2}: dnf --version failed: $(head -c 200 <<<"${out:-no output}")"; fi
+    else
+        if out="$(docker exec "${1}" busctl --system --no-pager list 2>&1)"; then t_ok "${2}: the system bus answers busctl"; else t_fail "${2}: the system bus does not answer: $(head -c 200 <<<"${out:-no output}")"; fi
+        if out="$(docker exec "${1}" hostnamectl 2>&1)"; then t_ok "${2}: hostnamectl answers over the bus"; else t_fail "${2}: hostnamectl failed: $(head -c 200 <<<"${out:-no output}")"; fi
+    fi
+    if docker exec "${1}" sh -c 'command -v rpm' >/dev/null 2>&1; then
+        docker exec "${1}" dnf install -y cronie >/dev/null 2>&1 && svc=crond || svc=""
     else
         docker exec "${1}" sh -c 'apt-get update -qq && apt-get install -y -qq cron' >/dev/null 2>&1 && svc=cron || svc=""
     fi

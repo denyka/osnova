@@ -8,8 +8,8 @@ The matrix is `matrix.yml`: name, family and base tag, no digest
 
 | Image | Family | Base tag | Package manager | Pull |
 | --- | --- | --- | --- | --- |
-| `almalinux9` | `el` | `almalinux:9-minimal` | microdnf | `docker pull ghcr.io/denyka/osnova/almalinux9:latest` |
-| `almalinux10` | `el` | `almalinux:10-minimal` | microdnf | `docker pull ghcr.io/denyka/osnova/almalinux10:latest` |
+| `almalinux9` | `el` | `almalinux:9-minimal` | dnf (microdnf also present) | `docker pull ghcr.io/denyka/osnova/almalinux9:latest` |
+| `almalinux10` | `el` | `almalinux:10-minimal` | dnf (microdnf also present) | `docker pull ghcr.io/denyka/osnova/almalinux10:latest` |
 | `debian12` | `deb` | `debian:12-slim` | apt | `docker pull ghcr.io/denyka/osnova/debian12:latest` |
 | `debian13` | `deb` | `debian:13-slim` | apt | `docker pull ghcr.io/denyka/osnova/debian13:latest` |
 | `ubuntu2404` | `deb` | `ubuntu:24.04` | apt | `docker pull ghcr.io/denyka/osnova/ubuntu2404:latest` |
@@ -28,8 +28,12 @@ oldest ([add a distro](../how_to/add_a_distro.md)).
 | `python3-dnf` or `python3-apt` | `python3-dnf` | `python3-apt` | the tooling's package modules |
 | sudo | yes | yes | privilege escalation for tooling that calls it |
 | ca-certificates | yes | yes | TLS validation |
+| dbus | no | yes | the system bus systemd's own tools (`hostnamectl`, `timedatectl`, `localectl`) talk to; the `el` systemd brings `dbus-broker` itself |
+| dnf | yes | no | the package manager's command line, as on a real host; the minimal base ships only `microdnf` |
 
-Nothing else: no editors, no users, no SSH.
+Nothing else: no editors, no users, no SSH. In a booted container the smoke
+suite asserts that `dnf --version` succeeds on `el`, and on `deb` that the
+system bus answers `busctl` and `hostnamectl`.
 
 `curl` differs by family. EL10 has no separate `curl-minimal` package: its
 `curl` package provides `curl-minimal`, is built on `libcurl-minimal` and

@@ -17,7 +17,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends systemd systemd-sysv python3 python3-apt sudo ca-certificates \
+    && apt-get install -y --no-install-recommends systemd systemd-sysv python3 python3-apt sudo ca-certificates dbus \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /usr/share/man/* /usr/share/locale/* /var/log/* \
     && find /usr/share/doc \( -type f -o -type l \) ! -name copyright -delete \

@@ -232,8 +232,8 @@ contexts are the family directories, which hold only a Dockerfile).
 
 | Image | Family | Base tag | Package manager |
 | --- | --- | --- | --- |
-| `almalinux9` | `el` | `almalinux:9-minimal` | microdnf |
-| `almalinux10` | `el` | `almalinux:10-minimal` | microdnf |
+| `almalinux9` | `el` | `almalinux:9-minimal` | dnf (microdnf also present) |
+| `almalinux10` | `el` | `almalinux:10-minimal` | dnf (microdnf also present) |
 | `debian12` | `deb` | `debian:12-slim` | apt |
 | `debian13` | `deb` | `debian:13-slim` | apt |
 | `ubuntu2404` | `deb` | `ubuntu:24.04` | apt |
@@ -264,6 +264,8 @@ that makes a manageable systemd system:
 | package-manager bindings | `python3-dnf` | `python3-apt` | the tooling's package modules |
 | sudo | yes | yes | privilege escalation for tooling that calls it |
 | ca-certificates | yes | yes | TLS validation |
+| dbus | no | yes | the system bus systemd's own tools (`hostnamectl`, `timedatectl`, `localectl`) talk to, as on a real host; the `el` systemd brings `dbus-broker` itself, the `deb` one only recommends a bus |
+| dnf | yes | no | the package manager's command line, as on a real host; the minimal base ships only `microdnf`, and the library under it, `python3-dnf`, is already in the image |
 
 Nothing else. No editors, no full `curl` (the `el` minimal base ships the
 distribution's minimal curl: `curl-minimal` on 9, and on 10 the `curl`
@@ -418,6 +420,8 @@ on each:
 5. `/etc/machine-id` holds a fresh 32-hex id, and the two containers of
    the run hold different ones.
 6. No `pebble` binary, no full curl (section 6.2), no `ubuntu` user.
+7. `dnf --version` succeeds on `el`; on `deb` the system bus answers
+   `busctl` and `hostnamectl` (section 6.2).
 
 The suite runs the same way locally (`make smoke`), on every pull request
 and on every release build, on both architectures. When

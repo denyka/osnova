@@ -7,6 +7,13 @@ the versioning scheme is the one `docs/SPEC.md` states.
 
 ## [Unreleased]
 
+## [2026.12.03] - 2026-12-03
+
+### Added
+
+- Images: the `deb` images install `dbus`, the system bus that `hostnamectl`, `timedatectl` and `localectl` talk to; the `el` images install `dnf`, the package manager's full command line beside `microdnf` (SPEC 6.2).
+- Images: the smoke suite asserts `dnf --version` on `el`, and on `deb` that the system bus answers `busctl` and `hostnamectl` (SPEC 7.4); its `el` service install runs through `dnf`.
+
 ### Changed
 
 - Aligned with HQ 1.6: the lint workflow is HQ's current template, on the pinned `ubuntu-24.04` runner, so the section 14 runner deviation is gone; it also audits the hashed pre-commit requirements with Trivy and checks every action pin against the commit its tag names.
