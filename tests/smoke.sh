@@ -43,8 +43,8 @@ trap 'cleanup; _t_exit' EXIT
 
 # wait_running CONTAINER: true when systemd reports running within 60 s
 wait_running() {
-    local i state=""
-    for i in $(seq 1 30); do
+    local state="" _
+    for _ in $(seq 1 30); do
         state="$(docker exec "$1" systemctl is-system-running 2>/dev/null || true)"
         case "${state}" in
             running) return 0 ;;
