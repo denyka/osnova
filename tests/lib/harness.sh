@@ -26,6 +26,11 @@ unset DRY_RUN
 unset GIT_CONFIG_PARAMETERS GIT_CONFIG GIT_NAMESPACE GIT_CEILING_DIRECTORIES
 unset HQ_KEYRING_BACKEND BOOTSTRAP_GUI HQ_OS_RELEASE HQ_HOMEBREW_PREFIX DOTFILES_DIR HQ_HOSTS_FILE HQ_APPLICATIONS_DIR HQ_YUM_REPOS_DIR HQ_INSTALL_ALLOW_FILE
 unset RELEASE_PREP_SKIP_GATE RELEASE_PREP_TODAY AUDIT_SKIP_GITLEAKS
+# the gate-skip switches and path seams of the commands (backup's terminal check, the forge and home stacks, the
+# vault client, the Terraform gate, the venv location) change what a suite drives; a suite sets its own
+unset _BACKUP_SKIP_TTY_CHECK FORGE_CONFIG FORGE_DIR FORGE_IMPORTS FORGE_KEYRING FORGE_TFLIB VAULT_SKIP_VERIFY
+unset HQ_HASHICORP_FPR HQ_HOME_DIR HQ_TF_DIR HQ_TF_GUARD HQ_TF_NEVER HQ_TF_PARALLELISM HQ_TF_PLAN_JSON HQ_TF_PLAN_SUM HQ_TF_PREFIX HQ_TF_RUNNER HQ_UNSAFE_PATH HQ_VENV_BIN HQ_VENV_ROOT
+# runner settings (T_JOBS, T_TIMEOUT, T_PTY_LIMIT) are kept: they bound the run and change no result
 # Tool messages are matched as text (git's "not allowed", bash's "no job
 # control"), and a translated git or bash prints them in the owner's language:
 # messages are C, the character set stays the caller's.
@@ -36,10 +41,14 @@ export LC_MESSAGES=C
 # group-writable configuration, which a caller's umask 002 would make.
 umask 022
 # Suites never read the owner's git configuration: no real signing key, no
-# real identity, the same default branch everywhere.
+# real identity, the same default branch everywhere. GIT_CONFIG_GLOBAL=/dev/null alone leaves git's
+# default ignore file (~/.config/git/ignore) and attributes file in force, so both are pinned to
+# /dev/null as well. A suite adding a key appends at index 4 and raises the count.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
-export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=main
+export GIT_CONFIG_COUNT=4 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=main
 export GIT_CONFIG_KEY_1=commit.gpgsign GIT_CONFIG_VALUE_1=false
+export GIT_CONFIG_KEY_2=core.excludesFile GIT_CONFIG_VALUE_2=/dev/null
+export GIT_CONFIG_KEY_3=core.attributesFile GIT_CONFIG_VALUE_3=/dev/null
 export GIT_AUTHOR_NAME="HQ test" GIT_AUTHOR_EMAIL="test@example.invalid"
 export GIT_COMMITTER_NAME="HQ test" GIT_COMMITTER_EMAIL="test@example.invalid"
 
@@ -86,6 +95,12 @@ t_assert_not_grep() {
 
 t_assert_eq() {
     if [[ "$1" == "$2" ]]; then t_ok "$3"; else t_fail "$3 (expected '$1', got '$2')"; fi
+}
+
+# t_assert_nonempty VALUE LABEL: a comparison of two values that came out of a
+# probe proves nothing when both are empty; the probe's value is asserted first.
+t_assert_nonempty() {
+    if [[ -n "$1" ]]; then t_ok "$2"; else t_fail "$2 (empty: the probe found nothing to compare)"; fi
 }
 
 # t_scratch VAR [NAME]: a scratch directory under TMPDIR (macOS places a bare

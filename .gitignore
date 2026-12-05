@@ -28,6 +28,7 @@
 .netrc
 .env
 .env.*
+*.env
 # placeholder templates are tracked on purpose (SPEC 11.2)
 !.env*.example
 !.env*.j2

@@ -7,6 +7,10 @@ the versioning scheme is the one `docs/SPEC.md` states.
 
 ## [Unreleased]
 
+### Changed
+
+- Aligned with HQ's current standard: the Claude settings carry the fleet-skeleton denies (publishing, root-anchored class S reads, gopass, gpg decrypt, git hook and config edits); the security policy, `.gitignore`, `.editorconfig`, `.shellcheckrc`, `.claude/.gitignore`, the test harness and the runner follow HQ's templates.
+
 ## [2026.12.03] - 2026-12-03
 
 ### Added

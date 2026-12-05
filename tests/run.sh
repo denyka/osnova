@@ -31,6 +31,23 @@ for t in "${root}"/tests/*.sh; do
     [[ "$(basename "${t}")" == "run.sh" ]] && continue
     suites+=("${t}")
 done
+# start order (the report below stays in name order): the suites known to run longest first, so the
+# last one to start is a short one and the run ends with the long pole, not after it; then the suites
+# that need a pseudo-terminal, whose fixed time limit a loaded machine would overrun (T_PTY_LIMIT);
+# then the rest. An unlisted or renamed suite is simply not "long": the order is never a correctness matter.
+longest_first="fleet_scaffolds fleet_scaffolds_shapes fleet_audit fleet_skills jira_workspace home vault release pins backup deploy claude_layer"
+order=()
+for n in ${longest_first}; do
+    [[ -f "${root}/tests/${n}.sh" ]] && order+=("${root}/tests/${n}.sh")
+done
+for t in ${suites[@]+"${suites[@]}"}; do
+    case " ${order[*]-} " in *" ${t} "*) continue ;; esac
+    grep -qE '(pty_run|pty_kind|ptyput)' "${t}" && order+=("${t}")
+done
+for t in ${suites[@]+"${suites[@]}"}; do
+    case " ${order[*]-} " in *" ${t} "*) continue ;; esac
+    order+=("${t}")
+done
 
 # each suite starts in a session of its own (perl's setsid, then exec), so killing its
 # process group takes the suite and every child it started; no pgrep or ps needed. A
@@ -73,7 +90,7 @@ while [[ "${next}" -lt "${total}" || "${active}" -gt 0 ]]; do
             fi
         fi
         if [[ -z "${slot_pid[i]}" && "${next}" -lt "${total}" ]]; then
-            t="${suites[next]}"; next=$((next + 1))
+            t="${order[next]}"; next=$((next + 1))
             n="$(basename "${t}" .sh)"
             # shellcheck disable=SC2016  # the wrapper's text expands in the child shell
             perl -MPOSIX -e 'POSIX::setsid() != -1 or setpgrp(0, 0); exec @ARGV' bash -c 'start="$(date +%s)"; bash "$1" > "$2" 2>&1; printf "%s %s\n" "$?" "$(( $(date +%s) - start ))" > "$3"' _ "${t}" "${logs}/${n}.out" "${logs}/${n}.rc" &
