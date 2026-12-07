@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Version | 2026.12.02 |
-| Status | APPROVED by owner, 2026-10-19; revision 2026-10-20 proposed after the first review and revision 2026-10-21 after the first gate run, both pending the owner's approval; the upstream-tracking declaration of 2026-10-21 (HQ SPEC 14) approved by owner; revision 2026-12-02, the alignment with HQ 1.6, approved by owner |
+| Status | APPROVED by owner, 2026-12-02 |
 | Owner | Denys Neichev |
 | Scope | The whole `osnova` repository, the images it publishes and the pipeline that publishes them |
 
@@ -58,6 +58,12 @@ its final stage and the Trivy exemption scoped to it (section 7).
   fixed.
 - **Approval.** A SPEC change is proposed as a diff, approved by the owner,
   then applied. Implementation follows, never precedes.
+- **Decision records.** `_decisions/` holds one record per decision:
+  context, decision, rejected or failed alternatives, consequences;
+  `_decisions/INDEX.md` lists each in one line. Records are history, not
+  rules; this SPEC wins over a record. A rule's reason, an owner's ruling
+  or a delivery note is a record, so no line here outside the header table
+  carries a date, and the Status row names the latest approval only.
 - **Roles.** The owner steers, approves every SPEC change and alone pushes,
   merges and changes the repository settings. The lead plans against this
   file, dispatches the work and reviews every diff. Implementers write
@@ -836,12 +842,11 @@ as an amendment so the fleet audit stops reporting it:
 | Every workflow holds `contents: read` and pushes nothing | the release and watch workflows hold the scopes of 8.9 and 9 | a publishing repository publishes; scopes are per job and minimal | accepted in HQ SPEC 11.2 as the publishing shape (no pull request trigger, `contents: read` at the top, per-job `packages`, `id-token`, `attestations`, `contents: write`); still outside that set and reported by HQ's audit: `actions: read` and `issues: write` in the failure report, `actions: write` in the watch's dispatch job |
 | `spec_version`: the SPEC version is the repository version and a release bumps both | the SPEC version is its revision date and no release bumps it (section 17) | a release changes no interface, so the repository has no version but the date of each build | calendar versioning is accepted (HQ SPEC 14); the SPEC-version rule itself stands and this row remains |
 | A `docker_bake` repository carries HQ's `workflow_docker_bake.yml` as `docker_bake.yml` | not carried; `ci.yml` is its superset on both architectures | the template would rebuild every image on every pull request for an answer `ci.yml` already gives (principle 9) | the rule accepts a project workflow that carries the template's steps, listed: hadolint, Trivy configuration scan, bake, image scan |
-| Every fleet repository carries `makefile_release.fragment`: `make release-cut` and `make release` run HQ's release tool | not carried; no Makefile target cuts, tags or publishes a release | releases are unattended (section 8.1): `release.yml` alone tags and publishes, and a `make release` would push a tag nothing builds from; the owner's manual path is the dispatch of `docs/how_to/run_a_release.md` | none: HQ SPEC 14 already lets a repository with its own release mechanism declare the block |
+| Every fleet repository carries `makefile_release.fragment`: `make release` runs HQ's release tool | not carried; no Makefile target cuts, tags or publishes a release | releases are unattended (section 8.1): `release.yml` alone tags and publishes, and a `make release` would push a tag nothing builds from; the owner's manual path is the dispatch of `docs/how_to/run_a_release.md` | none: HQ SPEC 14 already lets a repository with its own release mechanism declare the block |
 
 The base resolved at build, the inline package-rule ignores, the root
-init image and its Trivy exemption are no longer deviations: HQ carries
-them as the upstream-tracking class, declared in section 1 and checked by
-HQ's project audit. Everything else in HQ's docker, shell, git, GitHub
+init image and its Trivy exemption are HQ's upstream-tracking class,
+declared in section 1 and checked by HQ's project audit. Everything else in HQ's docker, shell, git, GitHub
 Actions and documentation standards applies unchanged. The amendments are
 proposed in `.dev/hq_amendments.md` until HQ carries them.
 
@@ -875,13 +880,11 @@ Binding; each is enforced by the named check on every commit or every run.
 
 Lean Diátaxis, HQ's pattern:
 
-- `docs/SPEC.md`: this file, source of truth, carries the rationale.
+- `docs/SPEC.md`: this file, source of truth, the rules, each stated once.
 - `docs/security.md`: the threat model of section 4 in operating detail,
   the run-contract exposure, the forge controls the repository relies on.
-- `docs/adr/`: `0001_native_builds_no_emulation`,
-  `0002_reduced_run_contract`, `0003_unattended_dated_releases`,
-  `0004_digests_recorded_not_committed`. An ADR records the options
-  considered; the decision itself is in this file.
+- `_decisions/`: the decision records (section 2), listed in
+  `_decisions/INDEX.md`; the rule each one led to is in this file.
 - `docs/how_to/`: `use_the_images` (Docker, Molecule, Podman, the apt
   cache note, pinning), `verify_a_release`, `add_a_distro`,
   `run_a_release` (manual dispatch, reading a failure issue, recovery).

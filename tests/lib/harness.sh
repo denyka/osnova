@@ -25,12 +25,12 @@ unset DRY_RUN
 # switches and the HQ test seams a caller may export likewise change what a suite drives, and a suite sets its own
 unset GIT_CONFIG_PARAMETERS GIT_CONFIG GIT_NAMESPACE GIT_CEILING_DIRECTORIES
 unset HQ_KEYRING_BACKEND BOOTSTRAP_GUI HQ_OS_RELEASE HQ_HOMEBREW_PREFIX DOTFILES_DIR HQ_HOSTS_FILE HQ_APPLICATIONS_DIR HQ_YUM_REPOS_DIR HQ_INSTALL_ALLOW_FILE
-unset RELEASE_PREP_SKIP_GATE RELEASE_PREP_TODAY AUDIT_SKIP_GITLEAKS
+unset AUDIT_SKIP_GITLEAKS
 # the gate-skip switches and path seams of the commands (backup's terminal check, the forge and home stacks, the
 # vault client, the Terraform gate, the venv location) change what a suite drives; a suite sets its own
 unset _BACKUP_SKIP_TTY_CHECK FORGE_CONFIG FORGE_DIR FORGE_IMPORTS FORGE_KEYRING FORGE_TFLIB VAULT_SKIP_VERIFY
 unset HQ_HASHICORP_FPR HQ_HOME_DIR HQ_TF_DIR HQ_TF_GUARD HQ_TF_NEVER HQ_TF_PARALLELISM HQ_TF_PLAN_JSON HQ_TF_PLAN_SUM HQ_TF_PREFIX HQ_TF_RUNNER HQ_UNSAFE_PATH HQ_VENV_BIN HQ_VENV_ROOT
-# runner settings (T_JOBS, T_TIMEOUT, T_PTY_LIMIT) are kept: they bound the run and change no result
+# the runner setting T_JOBS is kept: it bounds the run and changes no result
 # Tool messages are matched as text (git's "not allowed", bash's "no job
 # control"), and a translated git or bash prints them in the owner's language:
 # messages are C, the character set stays the caller's.

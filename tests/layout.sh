@@ -19,7 +19,7 @@ for f in Makefile README.md CHANGELOG.md LICENSE SECURITY.md CONTRIBUTING.md COD
          docs/security.md .claude/skills/_osnova_development/SKILL.md; do
     t_assert_file "${f}"
 done
-for d in docs docs/adr docs/how_to docs/reference .github/ISSUE_TEMPLATE .github/actions .claude/skills; do
+for d in docs _decisions docs/how_to docs/reference .github/ISSUE_TEMPLATE .github/actions .claude/skills; do
     t_assert_dir "${d}"
 done
 if [[ -L AGENTS.md && "$(readlink AGENTS.md)" == "CLAUDE.md" ]]; then t_ok "AGENTS.md links CLAUDE.md"; else t_fail "AGENTS.md is not a link to CLAUDE.md"; fi
