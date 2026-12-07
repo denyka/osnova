@@ -16,7 +16,7 @@ Booting systemd in Docker is commonly done with `--privileged`. A spike on a cgr
 
 ## Decision
 
-The documented contract is `--cgroupns=host`, the read-write cgroup mount and `--cap-add SYS_ADMIN` ([SPEC 7.1](../SPEC.md)). `--privileged` is kept only as the compatibility form for Molecule's docker driver ([SPEC 7.2](../SPEC.md)). The smoke suite boots both.
+The documented contract is `--cgroupns=host`, the read-write cgroup mount and `--cap-add SYS_ADMIN` ([SPEC 7.1](../docs/SPEC.md)). `--privileged` is kept only as the compatibility form for Molecule's docker driver ([SPEC 7.2](../docs/SPEC.md)). The smoke suite boots both.
 
 ## Options considered
 
@@ -27,9 +27,9 @@ The documented contract is `--cgroupns=host`, the read-write cgroup mount and `-
 
 ## Consequences
 
-- The exposure is smaller than `--privileged` and still not isolation; [security](../security.md) states it.
+- The exposure is smaller than `--privileged` and still not isolation; [security](../docs/security.md) states it.
 - The contract is stated for cgroup v2 hosts.
-- Molecule needs the privileged platform block, documented with its warning in [use the images](../how_to/use_the_images.md).
+- Molecule needs the privileged platform block, documented with its warning in [use the images](../docs/how_to/use_the_images.md).
 
 ## Addendum, 2026-10-20
 

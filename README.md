@@ -56,7 +56,7 @@ digest and mirror the image to keep it longer
 | [Tags](docs/reference/tags.md) | Scheme, paths, retention |
 | [Pipeline](docs/reference/pipeline.md) | Every workflow, permission and action |
 | [Makefile targets](docs/reference/makefile_targets.md) | Every target |
-| [Decisions](docs/adr/) | The four ADRs |
+| [Decisions](_decisions/INDEX.md) | The decision records |
 | [Changelog](CHANGELOG.md) | What changed |
 | [Contributing](CONTRIBUTING.md) | Contribution rules |
 | [Security policy](SECURITY.md) | Reporting a vulnerability |

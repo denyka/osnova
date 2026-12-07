@@ -10,6 +10,7 @@ the versioning scheme is the one `docs/SPEC.md` states.
 ### Changed
 
 - Aligned with HQ's current standard: the Claude settings carry the fleet-skeleton denies (publishing, root-anchored class S reads, gopass, gpg decrypt, git hook and config edits); the security policy, `.gitignore`, `.editorconfig`, `.shellcheckrc`, `.claude/.gitignore`, the test harness and the runner follow HQ's templates.
+- The decision records move from `docs/adr/` to `_decisions/` with an index (HQ SPEC 14), which `CLAUDE.md` points to; the SPEC's Status row names its latest approval only.
 
 ## [2026.12.03] - 2026-12-03
 

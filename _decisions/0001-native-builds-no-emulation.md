@@ -9,7 +9,7 @@ The images ship for `linux/amd64` and `linux/arm64`. One runner can build both t
 
 ## Decision
 
-Every build and every test runs on a runner of the architecture it targets: `ubuntu-24.04` for amd64, `ubuntu-24.04-arm` for arm64. Emulation is refused anywhere ([SPEC 3](../SPEC.md), principle 5; invariant in SPEC 15).
+Every build and every test runs on a runner of the architecture it targets: `ubuntu-24.04` for amd64, `ubuntu-24.04-arm` for arm64. Emulation is refused anywhere ([SPEC 3](../docs/SPEC.md), principle 5; invariant in SPEC 15).
 
 ## Options considered
 

@@ -9,7 +9,7 @@ HQ pins every base image by digest in the tree. An unattended pipeline would hav
 
 ## Decision
 
-`matrix.yml` holds the base tag. The digest is resolved at build time by `tools/resolve_bases.sh` and recorded in the image labels, the provenance and the signed release's `record.json` ([SPEC 8.4](../SPEC.md)).
+`matrix.yml` holds the base tag. The digest is resolved at build time by `tools/resolve_bases.sh` and recorded in the image labels, the provenance and the signed release's `record.json` ([SPEC 8.4](../docs/SPEC.md)).
 
 ## Options considered
 
@@ -19,6 +19,6 @@ HQ pins every base image by digest in the tree. An unattended pipeline would hav
 
 ## Consequences
 
-- The tree never shows which base digest the last release used; the record does, and the record is signed as a blob by the release workflow identity and published on an immutable release, so the pin it replaces is as trustworthy as the tree would have been ([SPEC 8.4](../SPEC.md)).
+- The tree never shows which base digest the last release used; the record does, and the record is signed as a blob by the release workflow identity and published on an immutable release, so the pin it replaces is as trustworthy as the tree would have been ([SPEC 8.4](../docs/SPEC.md)).
 - A rebuild from a given commit may resolve a newer base; the record names the one that was used.
-- Accepted by HQ as the upstream-tracking class (HQ SPEC 14), declared in [SPEC 1](../SPEC.md); no longer a deviation.
+- Accepted by HQ as the upstream-tracking class (HQ SPEC 14), declared in [SPEC 1](../docs/SPEC.md); no longer a deviation.

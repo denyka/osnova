@@ -20,7 +20,7 @@ enables by hand.
 
 The documented contract is `--cgroupns=host`, the cgroup mount read-write,
 `--cap-add SYS_ADMIN` and `--security-opt apparmor=unconfined`
-([SPEC 7.1](SPEC.md), [ADR 0002](adr/0002_reduced_run_contract.md)).
+([SPEC 7.1](SPEC.md), [decision 0002](../_decisions/0002-reduced-run-contract.md)).
 
 | Setting | What the container can do |
 | --- | --- |
