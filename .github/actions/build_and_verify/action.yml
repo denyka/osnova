@@ -200,7 +200,7 @@ runs:
             printf '::endgroup::\n'
             exit 1
           fi
-          OSNOVA_SMOKE_IMAGE="${REGISTRY}/${name}:latest" bash tests/smoke.sh
+          OSNOVA_SMOKE_IMAGE="${REGISTRY}/${name}:latest" bash tests/smoke/smoke.sh
           printf '::endgroup::\n'
         done <<<"${list}"
 

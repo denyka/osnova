@@ -18,7 +18,7 @@ t_assert_eq "code=false" "$(printf 'README.md\ndocs/how_to/x.md\nLICENSE\n.githu
 t_assert_eq "code=false" "$(printf '.github/ISSUE_TEMPLATE/bug.yml\n.github/pull_request_template.md\nimages/README.md\n' | classify)" "classify: templates and nested markdown are documentation"
 t_assert_eq "code=true" "$(printf 'docs/x.md\nimages/el/Dockerfile\n' | classify)" "classify: documentation plus a Dockerfile is code"
 t_assert_eq "code=true" "$(printf 'matrix.yml\n' | classify)" "classify: matrix.yml is code"
-t_assert_eq "code=true" "$(printf 'tests/smoke.sh\n' | classify)" "classify: tests/smoke.sh is code"
+t_assert_eq "code=true" "$(printf 'tests/smoke/smoke.sh\n' | classify)" "classify: tests/smoke/smoke.sh is code"
 t_assert_eq "code=true" "$(printf 'Makefile' | classify)" "classify: a last path without a newline is read"
 t_assert_eq "code=true" "$(printf '' | classify)" "classify: an empty list runs everything"
 

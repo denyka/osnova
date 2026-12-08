@@ -34,10 +34,11 @@ generator image by tag and digest, because BuildKit writes the provenance.
 
 ## lint.yml
 
-HQ's lint workflow, verbatim, on the pinned `ubuntu-24.04` runner. Every
-tool it installs is pinned in its `env` block; the downloads (hadolint where
-a Dockerfile exists, Trivy for the requirements audit) are each verified
-against their own line in `.github/tools.sha256`.
+HQ's lint workflow, verbatim, on the pinned `ubuntu-24.04` runner: every
+hook on every file and the secret scans. gitleaks is pinned in its `env`
+block; hadolint comes from `.github/hook_tools.sh`, each download verified
+against the sha256 recorded beside its version. HQ's shell workflow runs
+the suites.
 
 | Item | Value |
 | --- | --- |
@@ -178,7 +179,7 @@ untagged name for the push, because buildx refuses to push a tagged ref by
 digest); bake every image loaded (no cache in publish mode); per image,
 Trivy once as JSON on the
 local image only, failing on a finding with a fix and printing the rest,
-then `tests/smoke.sh`. In publish mode only, after the boot: log in to the
+then `tests/smoke/smoke.sh`. In publish mode only, after the boot: log in to the
 registry, push by digest with an SBOM and `provenance: mode=max`, collect
 the pushed digests, assert that the pushed config digest equals the loaded
 image's, and log out (`docker logout ghcr.io`) right after that assertion,

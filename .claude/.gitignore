@@ -1,3 +1,4 @@
+# hq:begin _std_claude_code/claude_gitignore
 # Claude Code writes runtime state into this tree; track only authored
 # configuration.
 *
@@ -26,3 +27,4 @@ id_ed25519
 id_ecdsa
 id_dsa
 settings.local.json
+# hq:end

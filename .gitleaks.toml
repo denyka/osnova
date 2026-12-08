@@ -1,0 +1,7 @@
+# hq:begin _std_git/gitleaks.toml
+# The built-in rules, plus the repository's own allowlist entries below
+title = "gitleaks"
+
+[extend]
+useDefault = true
+# hq:end

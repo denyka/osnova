@@ -1,227 +1,90 @@
+# hq:begin _std_github_actions/workflow_lint.yml
 name: lint
 
+# The base gate: every pre-commit hook on every file and the secret scans of
+# history and tree, with only what the hooks need installed. The type workflows run tests and
+# audits and never a hook.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
-  # release.yml calls this gate on the tagged commit before it releases
-  workflow_call:
 
-# Named, not ${{ github.workflow }}: under a call that is the caller's name,
-# and the call would share, and cancel, the caller's group.
 concurrency:
-  group: lint-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
-# Every tool the gate shells out to, at one pinned version (SPEC 11.5); the
-# GitLab pipeline (_std_gitlab_ci) installs the same set at these versions.
-# Python, Node.js, Go, Terraform and tflint come from their SHA-pinned setup
-# actions; terraform-docs, trivy and hadolint are downloaded and each file is
-# checked against its own line in .github/tools.sha256 (SPEC 11.2).
-env:
-  # a version with a macOS arm64 build in actions/python-versions too: release.yml runs it on macOS
-  PYTHON_VERSION: "3.13.17"
-  NODE_VERSION: "26.13.1"
-  GO_VERSION: "1.27.4"
-  TERRAFORM_VERSION: "1.17.2"
-  TFLINT_VERSION: "v0.66.0"
-  TFDOCS_VERSION: "v0.25.1"
-  TRIVY_VERSION: "0.76.2"
-  HADOLINT_VERSION: "v2.15.1"
-
 jobs:
-  pre-commit:
-    name: pre-commit + make test
+  hooks:
+    name: lint
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      PYTHON_VERSION: "3.13.17"
+      NODE_VERSION: "26.13.1"
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0   # full history: the gitleaks history scan needs it
+          fetch-depth: 0   # the history scan reads every commit
           persist-credentials: false
 
-      # pre-commit, the python hooks and the suites.
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      # The node hooks (markdownlint): without node on PATH pre-commit's
-      # nodeenv fetches whatever release is newest.
+      # markdownlint: without node on PATH pre-commit fetches the newest release
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
 
-      # The golang hooks (gitleaks, actionlint, golangci-lint) build with the
-      # go on PATH; without one pre-commit fetches the newest release.
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
-
-      # What the suites and the hooks run besides the above, from the archive
-      # of the runner image's release (ubuntu-24.04), never assumed present.
-      - name: Install the suites' tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends git make jq zip unzip gnupg
-
-      # Without zsh the zsh-syntax hook cannot run. Only repositories that
-      # carry zsh files need it.
-      - name: Install zsh
-        if: hashFiles('**/*.zsh') != ''
-        run: sudo apt-get install -y --no-install-recommends zsh
-
-      # The terraform hooks shell out to terraform, tflint, terraform-docs and
-      # trivy. Terraform and tflint are installed where Terraform files exist,
-      # at the versions above.
-      - name: Set up Terraform
-        if: hashFiles('**/*.tf') != ''
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_version: ${{ env.TERRAFORM_VERSION }}
-          terraform_wrapper: false
-
-      - name: Set up tflint
-        if: hashFiles('**/*.tf') != ''
-        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
-        with:
-          tflint_version: ${{ env.TFLINT_VERSION }}
-
-      # trivy also audits the hashed requirements for known vulnerabilities
-      # (below), so it is installed wherever they are, which is everywhere the
-      # gate runs.
-      - name: Install terraform-docs and trivy
-        if: hashFiles('**/*.tf', '.github/requirements.txt') != ''
+      # The gitleaks hooks run the binary on PATH; the release asset is checked
+      # against the sha256 recorded beside its version.
+      - name: Install gitleaks
         run: |
           set -eu
-          SUMS="${GITHUB_WORKSPACE}/.github/tools.sha256"
-          verify() { # $1 file: checked against its own line; a file without one fails the install
-            sums="$(awk -v f="$1" '$2 == f' "${SUMS}")"
-            if [ "$(printf '%s' "${sums}" | grep -c .)" != 1 ]; then
-              echo "$1: no line of its own in ${SUMS}, not installed" >&2; exit 1
-            fi
-            printf '%s\n' "${sums}" | sha256sum --check --strict
-          }
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           cd "$(mktemp -d)"
-          base=https://github.com/terraform-docs/terraform-docs/releases/download/${TFDOCS_VERSION}
-          curl -fsSL --proto '=https' -O "${base}/terraform-docs-${TFDOCS_VERSION}-linux-amd64.tar.gz"
-          verify "terraform-docs-${TFDOCS_VERSION}-linux-amd64.tar.gz"
-          base=https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}
-          curl -fsSL --proto '=https' -O "${base}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          verify "trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          tar -xzf "terraform-docs-${TFDOCS_VERSION}-linux-amd64.tar.gz" terraform-docs
-          tar -xzf "trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" trivy
-          sudo install -m 0755 terraform-docs trivy /usr/local/bin/
+          curl -fsSL --proto '=https' --retry 3 --retry-all-errors -o "${f}" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${f}"
+          printf '%s  %s\n' "${GITLEAKS_SHA256}" "${f}" | sha256sum --check --strict
+          tar -xzf "${f}" gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
 
-      # The hadolint hook is language: system: installed where a file the hook
-      # lints exists (identify's dockerfile type: a name with a dot-separated
-      # part Dockerfile or Containerfile), the same pin as the docker workflows.
-      - name: Install hadolint
-        if: >-
-          hashFiles('**/Dockerfile', '**/Dockerfile.*', '**/*.Dockerfile', '**/*.Dockerfile.*',
-          '**/Containerfile', '**/Containerfile.*', '**/*.Containerfile', '**/*.Containerfile.*') != ''
-        run: |
-          set -eu
-          SUMS="${GITHUB_WORKSPACE}/.github/tools.sha256"
-          verify() { # $1 file: checked against its own line; a file without one fails the install
-            sums="$(awk -v f="$1" '$2 == f' "${SUMS}")"
-            if [ "$(printf '%s' "${sums}" | grep -c .)" != 1 ]; then
-              echo "$1: no line of its own in ${SUMS}, not installed" >&2; exit 1
-            fi
-            printf '%s\n' "${sums}" | sha256sum --check --strict
-          }
-          cd "$(mktemp -d)"
-          base=https://github.com/hadolint/hadolint/releases/download/${HADOLINT_VERSION}
-          curl -fsSL --proto '=https' -o "hadolint-${HADOLINT_VERSION}-Linux-x86_64" "${base}/hadolint-linux-x86_64"
-          verify "hadolint-${HADOLINT_VERSION}-Linux-x86_64"
-          sudo install -m 0755 "hadolint-${HADOLINT_VERSION}-Linux-x86_64" /usr/local/bin/hadolint
+      # A type whose hooks shell out to a binary adds its verified downloads
+      # to this script.
+      - name: Install the types' hook tools
+        if: hashFiles('.github/hook_tools.sh') != ''
+        run: bash .github/hook_tools.sh
 
       - name: Install pre-commit
         run: python -m pip install --require-hashes -r .github/requirements.txt
 
-      # The tests hook is skipped here: the suites run once, in the last step.
+      - name: Cache the hook environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ env.PYTHON_VERSION }}-${{ env.NODE_VERSION }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # The commit-time gitleaks hook scans the staged diff, which is empty here;
+      # the scans below cover every commit and the tree. A `tests` hook runs
+      # the suites, which the shell workflow runs.
       - name: Run every hook on every file
         env:
-          SKIP: tests
+          SKIP: gitleaks-system,tests
         run: pre-commit run --all-files --show-diff-on-failure
 
-      # SPEC 11.2: the hashed requirements, the one dependency set the gate
-      # installs, are checked against the vulnerability database; HIGH and
-      # CRITICAL fail the run. Actions and Terraform providers are the
-      # dependabot alerts' to report.
-      - name: Audit dependencies for known vulnerabilities
-        run: trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress .github
-
-      # Not --staged: the commit-time hook sees nothing in CI, these do.
       - name: gitleaks full history
         run: pre-commit run gitleaks_history --hook-stage manual --all-files
 
       - name: gitleaks working tree
         run: pre-commit run gitleaks_tree --hook-stage manual --all-files
-
-      # A frozen rev must be the commit the tag named in its own `# frozen:`
-      # comment points to, and so must an action pinned by
-      # `uses: owner/repo@sha # tag`: the peeled commit of an annotated tag,
-      # the tag's own commit for a lightweight one. pre-commit also accepts the
-      # annotated tag object's SHA, which is not what `autoupdate --freeze`
-      # records, and a commit from a fork of the repository passes by SHA
-      # alone: GitHub serves fork commits through the parent's URL. The fleet
-      # pre-commit fragments and workflow templates carry the same kind of pin
-      # and are read too.
-      # shell: bash adds pipefail, so a failing stage of the pipeline fails the step.
-      - name: Pinned revisions are the commits their tags name
-        shell: bash
-        run: |
-          set -eu
-          shopt -s nullglob
-          pins() {
-            cat .pre-commit-config.yaml .claude/skills/{_setup,_std}_*/templates/pre_commit_*.yaml.fragment \
-            | awk '/^  - repo: [a-z+]+:\/\//{repo=$3}
-                   /^    rev: /{t=""
-                          if (match($0, /# frozen: [^ ]+/)) t=substr($0, RSTART+10, RLENGTH-10)
-                          print repo, $2, t}'
-            files=(.github/workflows/*.yml .claude/skills/*/templates/workflow_*.yml)
-            if [ "${#files[@]}" -gt 0 ]; then
-              grep -hoE 'uses: [^ ]+@[0-9a-f]{40} +# +[^ ]+' "${files[@]}" || true
-            fi | awk '$1 == "uses:" {split($2, a, "@"); split(a[1], p, "/")
-                                    print "https://github.com/" p[1] "/" p[2], a[2], $4}'
-          }
-          pins | sort -u \
-          | while read -r repo rev tag; do
-              if [ -z "${tag}" ]; then
-                echo "::error::${repo} rev ${rev} has no '# frozen: <tag>' comment"
-                exit 1
-              fi
-              if ! tags="$(git ls-remote --tags "${repo}")"; then
-                echo "::error::${repo} unreachable, rev ${rev} unverified"
-                exit 1
-              fi
-              obj="$(printf '%s\n' "${tags}" | awk -v t="refs/tags/${tag}" '$2 == t {print $1}')"
-              peeled="$(printf '%s\n' "${tags}" | awk -v t="refs/tags/${tag}^{}" '$2 == t {print $1}')"
-              want="${peeled:-${obj}}"
-              if [ -z "${want}" ]; then
-                echo "::error::${repo} has no tag ${tag}, named by the rev ${rev}"
-                exit 1
-              fi
-              if [ -n "${peeled}" ] && [ "${rev}" = "${obj}" ]; then
-                echo "::error::${repo} rev ${rev} is an annotated tag object, not the commit"
-                exit 1
-              fi
-              if [ "${rev}" != "${want}" ]; then
-                echo "::error::${repo} rev ${rev} does not match tag ${tag}, which is ${want}"
-                exit 1
-              fi
-              echo "commit: ${repo} ${rev} ${tag}"
-            done
-
-      - name: Run test suites
-        run: make test
+# hq:end

@@ -1,3 +1,4 @@
+# hq:begin _setup_forge/issue_feature.yml
 name: Feature
 description: A change you would like to see.
 labels: [enhancement]
@@ -16,3 +17,4 @@ body:
       description: The change you have in mind, and any alternative you considered.
     validations:
       required: true
+# hq:end

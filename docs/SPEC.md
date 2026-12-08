@@ -2,10 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 2026.12.02 |
-| Status | APPROVED by owner, 2026-12-02 |
+| Version | 2026.12.08 |
+| Status | APPROVED by owner, 2026-12-08 |
 | Owner | Denys Neichev |
 | Scope | The whole `osnova` repository, the images it publishes and the pipeline that publishes them |
+| Types | docker, shell |
+| Hosting | github |
+| Visibility | public |
 
 This document is the single source of truth for osnova. Anything in the
 repository that disagrees with it is wrong and is corrected to match it.
@@ -204,7 +207,7 @@ osnova/
 │   ├── resolve_bases.sh       base tag → index digest, for bake and CI
 │   ├── release_notes.sh       the generated notes of a release
 │   └── retain.sh              retention over the registry after a publish
-├── tests/                     suites run by make test (section 12)
+├── tests/                     suites run by make test (section 12); smoke/, the smoke suite, outside it
 │   ├── lib/harness.sh         HQ's test harness, verbatim
 │   └── run.sh                 HQ's suite runner, verbatim
 ├── docs/                      SPEC, security, ADRs, how-tos, reference
@@ -411,7 +414,7 @@ Podman when it is present.
 
 ### 7.4 What the smoke suite proves
 
-`tests/smoke.sh` boots the image under the documented contract and, on
+`tests/smoke/smoke.sh` boots the image under the documented contract and, on
 the same image, under the compatibility form, and asserts the same list
 on each:
 
@@ -499,7 +502,7 @@ one retain job over all images:
    vulnerabilities of severity HIGH and CRITICAL. Any finding with a fix
    version fails the run; the findings without one are printed as a
    summary in the log and never fail it.
-4. **Boot.** `tests/smoke.sh` on the built image (section 7.4).
+4. **Boot.** `tests/smoke/smoke.sh` on the built image (section 7.4).
 5. **Push by digest.** Only now the job logs in to the registry, pushes
    the same bake target without a tag, with an SBOM and SLSA provenance
    (`mode=max`) attached as attestation manifests in the per-architecture
@@ -680,8 +683,8 @@ the provenance. Every other step is a shell step over tools the runner
 ships or the workflow installs: Trivy is downloaded at the version and
 verified against the sha256 per architecture that `.github/trivy.sha256`
 pins in the tree, the one place its version lives. HQ's lint workflow
-carries its own pinned set, hadolint included, verified against
-`.github/tools.sha256` the same way.
+installs the hooks' tools through `.github/hook_tools.sh`, hadolint
+verified against the sha256 recorded beside its version the same way.
 
 ### 8.10 Runner usage
 
@@ -753,7 +756,7 @@ covers it.
 
 ## 10. Repository gates
 
-Every pull request to `main` passes two workflows before it can merge.
+Every pull request to `main` passes three workflows before it can merge.
 The branch ruleset requires a pull request for every change and lists
 them as required checks, strict, so the branch is current with `main`
 when they pass; the rule and the checks come from the forge module with
@@ -761,11 +764,12 @@ the rest of the ruleset.
 
 | Workflow | Source | What it proves |
 | --- | --- | --- |
-| `lint.yml` | HQ template, verbatim | every pre-commit hook including hadolint and zizmor, the hashed pre-commit requirements against the vulnerability database, gitleaks over tree and history, every hook revision and action pin the commit its tag names, `make test` |
+| `lint.yml` | HQ template, verbatim | every pre-commit hook including hadolint and zizmor, gitleaks over tree and history |
+| `shell.yml` | HQ template, verbatim | the suites of `make test` |
 | `ci.yml` | this repository | one job per architecture, native: resolve, build, Trivy gate, smoke suite under both contracts for every image; nothing pushed |
 
 `watch.yml` and `release.yml` never run on a pull request. HQ's
-`docker_bake.yml` template is not carried: it would rebuild every image
+`docker.yml` template is not carried: it would rebuild every image
 on amd64 on every pull request, a strict subset of `ci.yml` (section 14).
 The Trivy configuration scan it carries runs inside `ci.yml` instead.
 
@@ -787,16 +791,15 @@ blocks:
 | Target | Runs |
 | --- | --- |
 | `build` | resolve the bases, then bake every target for the host's architecture, loaded locally |
-| `smoke` | `tests/smoke.sh` against `IMAGE=<ref>` |
+| `smoke` | `tests/smoke/smoke.sh` against `IMAGE=<ref>` |
 | `scan` | Trivy against `IMAGE=<ref>` with the pipeline's settings |
 | `digests` | print the live base digests the next build would use |
 
-`make test` runs every suite in section 12; the smoke suite runs there
-only when `OSNOVA_SMOKE_IMAGE` names an image, and reports a local-only
-skip otherwise, never a pass, so a checkout without Docker still has a
-green gate for everything that does not need one. The skip never fails
-CI's lint job: `ci.yml` and `release.yml` run the suite on every image
-they build.
+`make test` runs every suite in section 12 but the smoke suite, which
+needs a built image: it lives in `tests/smoke/`, outside the suites
+`tests/run.sh` collects, so a checkout without Docker has a green gate.
+`make smoke`, `ci.yml` and `release.yml` run it, the two workflows on
+every image they build.
 
 ## 12. Tests
 
@@ -811,7 +814,7 @@ verbatim. One suite per concern:
 | `tests/workflows.sh` | every action pinned to a commit SHA with a version comment; the BuildKit and SBOM generator images pinned by digest; Trivy installed from `.github/trivy.sha256` and nowhere else; `persist-credentials: false` on every checkout the project writes; the permission table of section 8.9 and nothing wider; no push or pull request trigger on the release; release concurrency never cancels; the watch's scan job holds no write scope and only its dispatch job holds `actions: write`; every job has `timeout-minutes`; the build jobs are one per architecture on the pinned runners; the registry login in the build job happens inside the composite action after the boot and only in publish mode; the cosign flags, the verify after signing and before promote, the attestation step, the record signing; artifacts kept seven days; `ci.yml` carries the `changes` gate over the documentation set and the draft rule of 8.10, and no workflow path filter; the release build passes no cache; no `${{ }}` inside a `run:` block |
 | `tests/ci_changes.sh` | `.github/ci_changes.sh`: the documentation set of 8.10, renames, a push, a draft, malformed input |
 | `tests/tools.sh` | `resolve_bases.sh`, `release_notes.sh` and `retain.sh` against fake `docker` and `gh` binaries on a scratch `PATH`: output shape including the per-architecture digests, failure on an unresolvable base, a malformed matrix refused, the exact keep and delete sets of section 8.7 by age, floor and release list, including a shared child, a nested index and a signature, a client-error delete skipped and reported, and no delete after a failed listing |
-| `tests/smoke.sh` | section 7.4, when `OSNOVA_SMOKE_IMAGE` is set |
+| `tests/smoke/smoke.sh` | section 7.4, on the image `OSNOVA_SMOKE_IMAGE` names; run by `make smoke`, `ci.yml` and `release.yml`, not by `make test` |
 
 Every suite sources the harness, ends with `t_finish`, touches nothing
 outside a `t_scratch` directory, which the harness's exit handler removes
@@ -837,12 +840,26 @@ than restating them.
 Each is declared here, carries its rationale, and is proposed back to HQ
 as an amendment so the fleet audit stops reporting it:
 
-| HQ rule | osnova | Why | Amendment proposed |
-| --- | --- | --- | --- |
-| Every workflow holds `contents: read` and pushes nothing | the release and watch workflows hold the scopes of 8.9 and 9 | a publishing repository publishes; scopes are per job and minimal | accepted in HQ SPEC 11.2 as the publishing shape (no pull request trigger, `contents: read` at the top, per-job `packages`, `id-token`, `attestations`, `contents: write`); still outside that set and reported by HQ's audit: `actions: read` and `issues: write` in the failure report, `actions: write` in the watch's dispatch job |
-| `spec_version`: the SPEC version is the repository version and a release bumps both | the SPEC version is its revision date and no release bumps it (section 17) | a release changes no interface, so the repository has no version but the date of each build | calendar versioning is accepted (HQ SPEC 14); the SPEC-version rule itself stands and this row remains |
-| A `docker_bake` repository carries HQ's `workflow_docker_bake.yml` as `docker_bake.yml` | not carried; `ci.yml` is its superset on both architectures | the template would rebuild every image on every pull request for an answer `ci.yml` already gives (principle 9) | the rule accepts a project workflow that carries the template's steps, listed: hadolint, Trivy configuration scan, bake, image scan |
-| Every fleet repository carries `makefile_release.fragment`: `make release` runs HQ's release tool | not carried; no Makefile target cuts, tags or publishes a release | releases are unattended (section 8.1): `release.yml` alone tags and publishes, and a `make release` would push a tag nothing builds from; the owner's manual path is the dispatch of `docs/how_to/run_a_release.md` | none: HQ SPEC 14 already lets a repository with its own release mechanism declare the block |
+| Template | Form here | Reason |
+| --- | --- | --- |
+| `_std_docker/workflow_docker.yml` | not carried; `ci.yml` is its superset on both architectures, with hadolint, the Trivy configuration scan, bake and the image scan | the template would rebuild every image on every pull request for an answer `ci.yml` already gives (principle 9) |
+| `_setup_makefile/makefile_release.fragment` | not carried; no Makefile target cuts, tags or publishes a release | releases are unattended (section 8.1): `release.yml` alone tags and publishes, and a `make release` would push a tag nothing builds from; the owner's manual path is the dispatch of `docs/how_to/run_a_release.md` |
+| `_std_docker/makefile_docker.fragment` | not carried: `make test` bakes nothing | `make build` bakes with the resolved bases the template's bare bake lacks, and `ci.yml` bakes every image on both architectures; `make test` stays green without Docker (section 11) |
+| `_std_github_actions/workflow_release_docker.yml` | osnova's own `release.yml`: the unattended matrix release of section 8.9, which builds, scans, signs and publishes every image and tags the run | the template releases one image from one tag the owner pushes; osnova's releases are unattended and publish the whole matrix |
+| `_std_docker/hadolint.yaml` | stricter: the package rules (DL3008, DL3018) stay on as errors instead of being ignored globally | each unpinned install carries its inline ignore with its reason (section 1, the upstream-tracking class), so a new one fails until it is justified |
+
+Two departures from HQ rules rather than templates:
+
+- **Workflow scopes.** HQ: every workflow holds `contents: read` and
+  pushes nothing. Here the release and watch workflows hold the scopes of
+  8.9 and 9: a publishing repository publishes, per job and minimal. HQ
+  SPEC 11.2 accepts the publishing shape; still outside it and reported by
+  HQ's audit: `actions: read` and `issues: write` in the failure report,
+  `actions: write` in the watch's dispatch job.
+- **SPEC version.** HQ: the SPEC version is the repository version and a
+  release bumps both. Here the SPEC version is its revision date and no
+  release bumps it (section 17): a release changes no interface. HQ SPEC
+  14 accepts calendar versioning; the rule itself stands.
 
 The base resolved at build, the inline package-rule ignores, the root
 init image and its Trivy exemption are HQ's upstream-tracking class,
@@ -864,7 +881,7 @@ Binding; each is enforced by the named check on every commit or every run.
 | Two majors per distribution | `tests/matrix.sh` |
 | Both Dockerfiles follow section 6.3 and mask the same set | `tests/dockerfiles.sh` |
 | No secret, key or credential in the tree or its history | gitleaks and `detect-private-key` in pre-commit and CI |
-| A clean image boots `running` under both contracts on both architectures, with a fresh machine id | `tests/smoke.sh` in `ci.yml` and `release.yml` |
+| A clean image boots `running` under both contracts on both architectures, with a fresh machine id | `tests/smoke/smoke.sh` in `ci.yml` and `release.yml` |
 | Nothing publishes with a fixable HIGH or CRITICAL vulnerability | the Trivy step before any push |
 | No registry login exists before the image is scanned and booted | `tests/workflows.sh`: no login step in the build job; the composite logs in after the boot, in publish mode only |
 | The pushed image is the scanned image | the config digest assertion in the composite action |

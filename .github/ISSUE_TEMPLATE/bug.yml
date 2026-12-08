@@ -1,3 +1,4 @@
+# hq:begin _setup_forge/issue_bug.yml
 name: Bug
 description: Something behaves differently from what the documentation says.
 labels: [bug]
@@ -21,7 +22,7 @@ body:
     attributes:
       label: Version or commit
     validations:
-      required: true
+      required: false
   - type: checkboxes
     id: checks
     attributes:
@@ -31,3 +32,4 @@ body:
           required: true
         - label: No secret, token or private hostname is in this report.
           required: true
+# hq:end

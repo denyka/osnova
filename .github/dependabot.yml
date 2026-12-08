@@ -1,5 +1,23 @@
+# hq:begin _setup_hygiene/dependabot_header.yaml.fragment
+# The ecosystems the repository owns; the pins inside the marked template
+# blocks (workflows, hooks, the CI requirements) move with their templates.
 version: 2
 updates:
+  # hq:end
+  # the repository's own workflows and composite action; the templates' pins move with HQ
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "ci"
+  # hq:begin _std_docker/dependabot_docker.yaml.fragment
   - package-ecosystem: docker
     directories:
       - "/**"
@@ -13,39 +31,4 @@ updates:
           - "*"
     commit-message:
       prefix: "deps"
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    groups:
-      actions:
-        patterns:
-          - "*"
-    commit-message:
-      prefix: "ci"
-  - package-ecosystem: pip
-    directory: /.github
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    groups:
-      pip:
-        patterns:
-          - "*"
-    commit-message:
-      prefix: "ci"
-  - package-ecosystem: pre-commit
-    directory: /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    groups:
-      pre-commit:
-        patterns:
-          - "*"
-    commit-message:
-      prefix: "ci"
+      # hq:end

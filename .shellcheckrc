@@ -1,5 +1,9 @@
+# hq:begin _std_shell/shellcheckrc
 # Applied automatically when shellcheck runs from the repo root.
-# SC1091: sourced files under ${HOME} do not resolve in CI.
-disable=SC1091
-# An unused-variable finding is not disabled globally: a variable a sourcing script reads carries its own
-# per-line shellcheck disable directive and a reason.
+# A finding is fixed, or disabled on its own line with a reason; none is disabled globally. A variable a
+# sourcing script reads carries its own per-line shellcheck disable directive and a reason.
+# A sourced file is followed whether or not it was passed in (the hook passes only the staged files), its
+# path resolved from the sourcing script's directory.
+external-sources=true
+source-path=SCRIPTDIR
+# hq:end
