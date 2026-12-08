@@ -1,3 +1,4 @@
+# hq:begin _setup_hygiene/editorconfig
 root = true
 
 [*]
@@ -14,8 +15,8 @@ indent_style = tab
 [*.{sh,bash,zsh}]
 indent_size = 4
 
-# Shell without an extension: commands in bin/ and the rc entries
-[{bin/*,.bashrc,.bash_profile,.zshrc,.zshenv,.zprofile}]
+# Shell without an extension: commands in bin/
+[bin/*]
 indent_size = 4
 
 [*.py]
@@ -23,3 +24,4 @@ indent_size = 4
 
 [*.go]
 indent_style = tab
+# hq:end

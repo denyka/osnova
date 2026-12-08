@@ -1,8 +1,11 @@
+<!-- hq:begin _setup_docs/decisions_index.md -->
 # Decision records
 
 Why this repository is built the way it is, and which approaches were rejected or failed, so they are not
-proposed again; history, not rules: `docs/SPEC.md` wins over any record, and a record is never rewritten,
-only marked "Superseded by NNNN".
+proposed again; history and reasons, not rules: `docs/SPEC.md` wins over any record. One record per topic
+states the current decision; when it changes, the record is rewritten in place and the replaced choice
+moves to its "Rejected or failed" list with its dates.
+<!-- hq:end -->
 
 | # | Decision | Status | SPEC |
 | --- | --- | --- | --- |

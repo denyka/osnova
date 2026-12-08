@@ -12,7 +12,7 @@ for f in Makefile README.md CHANGELOG.md LICENSE SECURITY.md CONTRIBUTING.md COD
          images/el/Dockerfile images/deb/Dockerfile \
          tools/resolve_bases.sh tools/release_notes.sh tools/retain.sh \
          tests/lib/harness.sh tests/run.sh tests/layout.sh tests/matrix.sh tests/dockerfiles.sh \
-         tests/workflows.sh tests/ci_changes.sh tests/tools.sh tests/smoke.sh \
+         tests/workflows.sh tests/ci_changes.sh tests/tools.sh tests/smoke/smoke.sh \
          .github/workflows/ci.yml .github/workflows/release.yml .github/workflows/watch.yml \
          .github/actions/build_and_verify/action.yml .github/ci_changes.sh .github/trivy.sha256 \
          .github/pull_request_template.md .trivyignore.yaml \

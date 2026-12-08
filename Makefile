@@ -1,9 +1,18 @@
 # osnova — automation entrypoint. `make` or `make help` lists targets.
 
+# hq:begin _setup_makefile/makefile_quality.fragment
 .DEFAULT_GOAL := help
 
+# No built-in rules: an unknown target fails instead of make's `.sh` rule
+# copying `<target>.sh` to an executable `./<target>`.
+MAKEFLAGS += --no-builtin-rules
+.SUFFIXES:
+
+# A type's block adds its recipes to TEST_TARGETS and FORMAT_TARGETS; they are
+# read after every block is, hence the second expansion.
+.SECONDEXPANSION:
 PRE_COMMIT_BIN ?= pre-commit
-.PHONY: help lint format test
+.PHONY: help install-hooks lint format test
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "\nosnova — make targets\n"} \
@@ -14,22 +23,28 @@ help: ## Show this help
 
 ##@ Quality
 
+install-hooks: ## Install the git hooks (the hook types the pre-commit config names)
+	@$(PRE_COMMIT_BIN) install
+
 lint: ## Run every linter (pre-commit on all files; the suites run in make test)
 	@SKIP=tests $(PRE_COMMIT_BIN) run --all-files
 
-format: ## Auto-fix whitespace and end-of-file
+format: $$(FORMAT_TARGETS) ## Auto-fix whitespace, end-of-file and the types' formatting
 	-@$(PRE_COMMIT_BIN) run trailing-whitespace --all-files
-	@$(PRE_COMMIT_BIN) run end-of-file-fixer --all-files
+	-@$(PRE_COMMIT_BIN) run end-of-file-fixer --all-files
 
-test: ## Run every suite under tests/
+test: $$(TEST_TARGETS) ## Run the tests of every type the repository declares
+# hq:end
+
+# hq:begin _std_shell/makefile_shell.fragment
+TEST_TARGETS += test-shell
+.PHONY: test-shell
+
+test-shell:
 	@bash tests/run.sh
+# hq:end
 
-.PHONY: install-hooks clean build smoke scan digests
-
-##@ Development
-
-install-hooks: ## Install the pre-commit git hooks
-	@$(PRE_COMMIT_BIN) install
+.PHONY: clean build smoke scan digests
 
 clean: ## Remove throwaway scratch and editor leftovers
 	@rm -rf .tmp/ ./*.bak ./*.orig
@@ -48,7 +63,7 @@ build: ## Resolve the bases, then bake every target for this host's architecture
 		docker buildx bake --load
 
 smoke: ## Boot IMAGE=<ref> under both run contracts and assert the systemd contract
-	@OSNOVA_SMOKE_IMAGE="$(IMAGE)" bash tests/smoke.sh
+	@OSNOVA_SMOKE_IMAGE="$(IMAGE)" bash tests/smoke/smoke.sh
 
 scan: ## Trivy IMAGE=<ref> with the pipeline's settings: fixable HIGH and CRITICAL fail
 	@trivy image --image-src docker --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "$(IMAGE)"

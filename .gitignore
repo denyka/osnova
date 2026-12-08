@@ -1,7 +1,10 @@
-# Development process and scratch, and the link into it that the superpowers plugin places
+# hq:begin _setup_hygiene/gitignore_process.fragment
+# Development process and scratch, and the link into it that some tools place
 .dev/
 .tmp/
 .superpowers
+# hq:end
+# hq:begin _setup_hygiene/gitignore_noise.fragment
 # OS noise
 .DS_Store
 .AppleDouble
@@ -16,7 +19,9 @@
 .idea/
 .vscode/
 *.sublime-*
-# Secrets (class S, SPEC 4.2) — never tracked, archives only
+# hq:end
+# hq:begin _std_git/gitignore_secrets.fragment
+# Secrets are never tracked; archives only
 *.pem
 *.key
 *.p12
@@ -29,7 +34,7 @@
 .env
 .env.*
 *.env
-# placeholder templates are tracked on purpose (SPEC 11.2)
+# placeholder templates are tracked on purpose
 !.env*.example
 !.env*.j2
 !.env*.tmpl
@@ -37,3 +42,4 @@ id_rsa
 id_ed25519
 id_ecdsa
 id_dsa
+# hq:end

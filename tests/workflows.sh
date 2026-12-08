@@ -110,12 +110,10 @@ done
 top() { awk '/^permissions:/{p=1;next} p&&/^([^ ]|$)/{p=0} p{print}' "$1" | sed 's/^  //' | paste -sd' ' -; }
 t_assert_eq "contents: read" "$(top .github/workflows/lint.yml)" "lint: contents: read"
 t_assert_eq "    runs-on: ubuntu-24.04" "$(grep -E '^ +runs-on:' .github/workflows/lint.yml)" "lint: one job, on the pinned runner"
-# HQ's hadolint step: where a Dockerfile exists, the x86_64 binary verified against tools.sha256
-t_assert_grep "hashFiles\('\*\*/Dockerfile', " .github/workflows/lint.yml
-job_has .github/workflows/lint.yml pre-commit 'verify "hadolint-\$\{HADOLINT_VERSION\}-Linux-x86_64"'
-job_has .github/workflows/lint.yml pre-commit 'SUMS="\$\{GITHUB_WORKSPACE\}/\.github/tools\.sha256"'
-hadolint="$(sed -nE 's/^  HADOLINT_VERSION: "(v[0-9.]+)"$/\1/p' .github/workflows/lint.yml)"
-t_assert_grep "^[0-9a-f]{64}  hadolint-${hadolint:-none}-Linux-x86_64\$" .github/tools.sha256
+# HQ's hook tools: the lint workflow runs .github/hook_tools.sh, which installs hadolint checked against
+# the sha256 recorded beside its version
+job_has .github/workflows/lint.yml hooks 'bash \.github/hook_tools\.sh'
+t_assert_grep '^    printf .%s  %s\\n. [0-9a-f]{64} hadolint \| sha256sum --check --strict$' .github/hook_tools.sh
 t_assert_eq "contents: read" "$(top "${ci}")" "ci: contents: read"
 t_assert_eq "contents: read" "$(top "${rel}")" "release: contents: read at the top"
 t_assert_eq "contents: read" "$(top "${w}")" "watch: contents: read at the top"
@@ -162,7 +160,7 @@ t_assert_grep 'trivy config --ignorefile \.trivyignore\.yaml --exit-code 1 --sev
 
 # the composite action: trivy pinned and verified, the loop, both modes
 t_assert_grep "resolve_bases.sh --list" "${action}"
-t_assert_grep 'bash tests/smoke.sh' "${action}"
+t_assert_grep 'bash tests/smoke/smoke.sh' "${action}"
 t_assert_grep 'TRIVY_SHA256_AMD64' "${action}"
 t_assert_grep 'TRIVY_SHA256_ARM64' "${action}"
 # one JSON scan per image; any finding with a fix version fails, the rest are summarised

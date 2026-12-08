@@ -1,3 +1,4 @@
+# hq:begin _setup_hygiene/pre_commit_header.yaml.fragment
 minimum_pre_commit_version: "4.0.0"
 default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
@@ -6,64 +7,66 @@ default_language_version:
   node: system
 
 repos:
+  # hq:end
+  # hq:begin _setup_hygiene/pre_commit_yamllint.yaml.fragment
+  - repo: https://github.com/adrienverge/yamllint
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
+    hooks:
+      - id: yamllint
+      # hq:end
+  # hq:begin _setup_hygiene/pre_commit_markdownlint.yaml.fragment
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
+    hooks:
+      - id: markdownlint
+      # hq:end
+  # hq:begin _std_docker/pre_commit_docker.yaml.fragment
   - repo: https://github.com/hadolint/hadolint
     rev: 2eece55955ced00200be9729e9728cb7dacca505  # frozen: v2.15.1
     hooks:
       - id: hadolint
+      # hq:end
+  # hq:begin _std_git/pre_commit_hooks.yaml.fragment
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: \.(patch|diff)$
       - id: end-of-file-fixer
+        exclude: \.(patch|diff)$
       - id: check-merge-conflict
-      - id: check-yaml
+      - id: check-added-large-files
       - id: detect-private-key
       - id: mixed-line-ending
         args: ["--fix=lf"]
       - id: check-executables-have-shebangs
       - id: check-shebang-scripts-are-executable
+      # hq:end
+  # hq:begin _std_git/pre_commit_gitleaks.yaml.fragment
+  # The system hook runs the prebuilt gitleaks binary on PATH: no Go toolchain to build it
   - repo: https://github.com/gitleaks/gitleaks
     rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
     hooks:
       # Commit-time: staged diff only. CI runs the two manual hooks below
-      # so a bypassed local hook still fails (SPEC 11.2).
-      - id: gitleaks
-      - id: gitleaks
+      # so a bypassed local hook still fails. Upstream's system hook, unlike
+      # the golang one, passes the file names, which `gitleaks git` refuses.
+      - id: gitleaks-system
+        pass_filenames: false
+      - id: gitleaks-system
         alias: gitleaks_history
         name: gitleaks (full git history)
         entry: gitleaks git --redact
         pass_filenames: false
         stages: [manual]
-      - id: gitleaks
+      - id: gitleaks-system
         alias: gitleaks_tree
         name: gitleaks (working tree)
         entry: gitleaks dir --redact .
         pass_filenames: false
         stages: [manual]
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
-    hooks:
-      - id: shellcheck
-  - repo: https://github.com/adrienverge/yamllint
-    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
-    hooks:
-      - id: yamllint
-  - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
-    hooks:
-      - id: markdownlint
-  - repo: https://github.com/rhysd/actionlint
-    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
-    hooks:
-      - id: actionlint
-  - repo: local
-    hooks:
-      - id: tests
-        name: make test
-        entry: bash tests/run.sh
-        language: system
-        pass_filenames: false
-  # SPEC 12: no commit carries an AI attribution; installed at commit-msg
+        # hq:end
+  # hq:begin _std_git/pre_commit_attribution.yaml.fragment
+  # No commit carries an AI attribution; installed at commit-msg
   # by default_install_hook_types, so it reads the message, never the files.
   - repo: local
     hooks:
@@ -71,11 +74,34 @@ repos:
         name: no AI attribution in the commit message
         language: pygrep
         # yamllint disable-line rule:line-length
-        entry: '(?i)^(\s|[>*+-])*co-authored-by:.*(claude|anthropic|codex|openai)|(^|[^a-z])generated (with|by) .*(claude|anthropic|codex|openai)'
+        entry: '(?i)^(\s|[>*+-])*co-authored-by\s*:.*(claude|anthropic|codex|openai)|(^|[^a-z])generated[ -]+(with|by|using)[: ].*(claude|anthropic|codex|openai)'
         stages: [commit-msg]
-  # SPEC 12: the workflows are linted for injection and permission flaws
-  # locally and in CI; a repository without GitHub workflows omits the hook.
+        # hq:end
+  # hq:begin _std_git/pre_commit_zizmor.yaml.fragment
+  # The workflows are linted for injection and permission flaws, locally and in CI
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
     hooks:
       - id: zizmor
+      # hq:end
+  # hq:begin _std_git/pre_commit_actionlint.yaml.fragment
+  # The pip wrapper ships the actionlint binary: no Go toolchain to build it
+  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+    rev: 805f85e558841bf4d852335e036b33d2b26be1cc  # frozen: v1.7.12.25
+    hooks:
+      - id: actionlint
+      # hq:end
+  # hq:begin _std_shell/pre_commit_shellcheck.yaml.fragment
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+      # hq:end
+  - repo: local
+    hooks:
+      # the suites (SPEC 12); make lint and CI skip it (SKIP=tests) because make test runs them once
+      - id: tests
+        name: make test
+        entry: bash tests/run.sh
+        language: system
+        pass_filenames: false

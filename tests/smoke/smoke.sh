@@ -4,15 +4,14 @@
 # work as root; the family package manager installs a service systemd then
 # runs; PID 1 is systemd; the machine id is fresh and differs per container;
 # no pebble, full curl or ubuntu user. The same list is asserted under both
-# contracts. Skipped only when OSNOVA_SMOKE_IMAGE is unset, so a checkout
-# without Docker keeps a green gate (SPEC 11); an image named while Docker
-# does not answer fails. Also boots under Podman when it is present.
-. "$(dirname "${BASH_SOURCE[0]}")/lib/harness.sh"
+# contracts. Outside make test (SPEC 11): make smoke, ci.yml and release.yml
+# run it on an image; without one, or while Docker does not answer, it
+# fails. Also boots under Podman when it is present.
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/harness.sh"
 
 image="${OSNOVA_SMOKE_IMAGE:-}"
 if [[ -z "${image}" ]]; then
-    # not CI's lint job's to run: ci.yml and release.yml run it on every image they build
-    t_skip_local "OSNOVA_SMOKE_IMAGE is unset (make smoke IMAGE=<ref> runs it)"
+    t_fail "OSNOVA_SMOKE_IMAGE is unset (make smoke IMAGE=<ref> runs it)"
     t_finish
     exit $?
 fi

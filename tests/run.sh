@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
+# hq:begin _std_shell/run.sh
 # run.sh [path...] — run the suites under tests/ in parallel (T_JOBS at a time, default the CPU
 # count) and fail when one fails or never prints its summary line. Given paths (the pre-push hook
 # passes the pushed files) and a tests/paths map, only the suites those paths touch run: each map
-# line is an extended regex over a path and the suites it touches, `all` for every suite. A changed
+# line is an extended regex over a path and the suites it touches (each a tests/<name>.sh, else the
+# run fails), `all` for every suite. A changed
 # suite runs itself; a path nothing matches runs nothing. Without paths or a map, every suite runs.
 set -u
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,7 +22,7 @@ suites=("${all[@]}")
 if [[ $# -gt 0 && -f tests/paths ]]; then
     picked="$(
         for p in "$@"; do
-            [[ "${p}" =~ ^tests/([a-z0-9_]+)\.sh$ ]] && echo "${BASH_REMATCH[1]}"
+            [[ "${p}" =~ ^tests/([a-z0-9_]+)\.sh$ && "${p}" != tests/run.sh && -f "${p}" ]] && echo "${BASH_REMATCH[1]}"
             while read -r -a f; do
                 [[ ${#f[@]} -lt 2 || "${f[0]}" == \#* ]] && continue
                 [[ "${p}" =~ ${f[0]} ]] && printf '%s\n' "${f[@]:1}"
@@ -29,7 +31,10 @@ if [[ $# -gt 0 && -f tests/paths ]]; then
     )"
     if ! grep -qx all <<<"${picked}"; then
         suites=()
-        for n in ${picked}; do [[ -f "tests/${n}.sh" ]] && suites+=("${n}"); done
+        for n in ${picked}; do
+            [[ -f "tests/${n}.sh" ]] || { printf 'tests: tests/paths names %s, which has no tests/%s.sh\n' "${n}" "${n}" >&2; exit 1; }
+            suites+=("${n}")
+        done
     fi
 fi
 if [[ ${#suites[@]} -eq 0 ]]; then
@@ -52,7 +57,7 @@ for n in "${suites[@]}"; do
     cat "${logs}/${n}.out" 2>/dev/null
     if [[ "${rc}" -ne 0 ]]; then
         failed=$((failed + 1))
-    elif ! grep -qE "^${n}\\.sh: [0-9]+ passed, [0-9]+ failed, [0-9]+ skipped, [0-9]+ local-only\$" "${logs}/${n}.out"; then
+    elif ! grep -qE "^${n}\\.sh: [0-9]+ passed, [0-9]+ failed, [0-9]+ skipped\$" "${logs}/${n}.out"; then
         printf 'FAIL  %s.sh: no summary line (t_finish not reached)\n' "${n}" >&2
         failed=$((failed + 1))
     fi
@@ -62,3 +67,4 @@ if [[ "${failed}" -ne 0 ]]; then
     exit 1
 fi
 printf 'tests: %d suite(s) passed\n' "${#suites[@]}"
+# hq:end

@@ -1,30 +1,35 @@
-# Nothing that is not the build input: VCS, secrets, local state, caches.
+# hq:begin _std_docker/dockerignore
+# The floor of the build context: VCS, secrets, local state and caches, at any
+# depth. An application image's context is an allow-list: `*` and the `!` lines
+# naming its build input stand above this block, which excludes these again
+# inside every directory they re-include.
 .git
 .gitignore
-.env
-.env.*
-*.pem
-*.key
-*.p12
-*.pfx
-id_rsa
-id_ed25519
-id_ecdsa
-.claude
-.codex
-.docker
-.npmrc
-.netrc
-*.tfvars
-*.tfplan
-*.age
-.vault_pass*
-node_modules
-__pycache__
-.venv
-.terraform
-*.tfstate*
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/id_rsa
+**/id_ed25519
+**/id_ecdsa
+**/.claude
+**/.codex
+**/.docker
+**/.npmrc
+**/.netrc
+**/*.tfvars
+**/*.tfplan
+**/*.age
+**/.vault_pass*
+**/node_modules
+**/__pycache__
+**/.venv
+**/.terraform
+**/*.tfstate*
 .tmp
 .dev
 Dockerfile*
 .dockerignore
+# hq:end

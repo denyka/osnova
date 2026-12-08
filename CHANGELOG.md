@@ -1,3 +1,4 @@
+<!-- hq:begin _setup_docs/changelog_header.md.fragment -->
 # Changelog
 
 All notable changes to this project will be documented in this file.
@@ -6,9 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 the versioning scheme is the one `docs/SPEC.md` states.
 
 ## [Unreleased]
+<!-- hq:end -->
 
 ### Changed
 
+- Brought to HQ v2026.12: the SPEC declares its types, hosting and visibility and its template deviations in HQ's form; the hygiene, hook, Makefile, gitleaks, dependabot, forge, documentation, harness and runner files take their template blocks. The lint workflow runs the hooks and secret scans, the new shell workflow the suites.
+- The smoke suite moves to `tests/smoke/smoke.sh`, outside `make test`: `make smoke`, `ci.yml` and `release.yml` run it, and without an image it fails instead of skipping.
 - Aligned with HQ's current standard: the Claude settings carry the fleet-skeleton denies (publishing, root-anchored class S reads, gopass, gpg decrypt, git hook and config edits); the security policy, `.gitignore`, `.editorconfig`, `.shellcheckrc`, `.claude/.gitignore`, the test harness and the runner follow HQ's templates.
 - The decision records move from `docs/adr/` to `_decisions/` with an index (HQ SPEC 14), which `CLAUDE.md` points to; the SPEC's Status row names its latest approval only.
 
