@@ -15,6 +15,7 @@ the versioning scheme is the one `docs/SPEC.md` states.
 - The smoke suite moves to `tests/smoke/smoke.sh`, outside `make test`: `make smoke`, `ci.yml` and `release.yml` run it, and without an image it fails instead of skipping.
 - Aligned with HQ's current standard: the Claude settings carry the fleet-skeleton denies (publishing, root-anchored class S reads, gopass, gpg decrypt, git hook and config edits); the security policy, `.gitignore`, `.editorconfig`, `.shellcheckrc`, `.claude/.gitignore`, the test harness and the runner follow HQ's templates.
 - The decision records move from `docs/adr/` to `_decisions/` with an index (HQ SPEC 14), which `CLAUDE.md` points to; the SPEC's Status row names its latest approval only.
+- Aligned with HQ v2027.01: the `tests` hook runs at push, so `make lint` and CI no longer skip it; Node 26.14.0 and setup-node v7.2.0 in the lint workflow; the `.claude` ignore rules add more key and credential files and Terraform state.
 
 ## [2026.12.03] - 2026-12-03
 

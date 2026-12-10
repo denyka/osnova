@@ -1,6 +1,7 @@
 # hq:begin _setup_hygiene/pre_commit_header.yaml.fragment
 minimum_pre_commit_version: "4.0.0"
-default_install_hook_types: [pre-commit, commit-msg]
+# pre-push for a tests hook (HQ, _std_jira); with none it passes at once
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
 # nvm's Node too; unset, pre-commit downloads the newest release, alphas included
 default_language_version:
@@ -99,9 +100,11 @@ repos:
       # hq:end
   - repo: local
     hooks:
-      # the suites (SPEC 12); make lint and CI skip it (SKIP=tests) because make test runs them once
+      # the suites (SPEC 12) at push; make test and CI run them too
       - id: tests
         name: make test
         entry: bash tests/run.sh
         language: system
         pass_filenames: false
+        require_serial: true
+        stages: [pre-push]
