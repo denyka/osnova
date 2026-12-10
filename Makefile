@@ -27,7 +27,7 @@ install-hooks: ## Install the git hooks (the hook types the pre-commit config na
 	@$(PRE_COMMIT_BIN) install
 
 lint: ## Run every linter (pre-commit on all files; the suites run in make test)
-	@SKIP=tests $(PRE_COMMIT_BIN) run --all-files
+	@$(PRE_COMMIT_BIN) run --all-files
 
 format: $$(FORMAT_TARGETS) ## Auto-fix whitespace, end-of-file and the types' formatting
 	-@$(PRE_COMMIT_BIN) run trailing-whitespace --all-files

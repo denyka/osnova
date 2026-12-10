@@ -19,6 +19,11 @@ skills/.trash/
 *.key
 *.p12
 *.pfx
+*.ppk
+*.jks
+*.keystore
+*.kdbx
+.netrc
 .env
 .env.*
 *.env
@@ -26,5 +31,12 @@ id_rsa
 id_ed25519
 id_ecdsa
 id_dsa
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+.terraform/
 settings.local.json
+auth.json
+.credentials.json
 # hq:end
