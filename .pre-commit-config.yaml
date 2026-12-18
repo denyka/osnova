@@ -71,7 +71,7 @@ repos:
   # by default_install_hook_types, so it reads the message, never the files.
   - repo: local
     hooks:
-      - id: no-ai-attribution
+      - id: no_ai_attribution
         name: no AI attribution in the commit message
         language: pygrep
         # yamllint disable-line rule:line-length
@@ -97,6 +97,13 @@ repos:
     rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
     hooks:
       - id: shellcheck
+      # an Ansible role's shell under files/ keeps the host's name (files/home/bashrc), which carries no shell
+      # tag: it is selected by name and declares its dialect (# shellcheck shell=bash)
+      - id: shellcheck
+        alias: shellcheck_role_files
+        name: shellcheck (an Ansible role's files/)
+        types: [text]
+        files: (^|/)roles/[^/]+/files/(.+\.sh|(.+/)?(bashrc|bash_profile|bash_logout|profile))$
       # hq:end
   - repo: local
     hooks:

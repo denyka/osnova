@@ -74,18 +74,20 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ env.PYTHON_VERSION }}-${{ env.NODE_VERSION }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
-      # The commit-time gitleaks hook scans the staged diff, which is empty here;
-      # the scans below cover every commit and the tree. `node-lint` and `ty`
-      # need the project's dependencies, which the node and python workflows
-      # install.
-      - name: Run every hook on every file
-        env:
-          SKIP: gitleaks-system,node-lint,ty
-        run: pre-commit run --all-files --show-diff-on-failure
-
+      # Before the hooks: the tree scan reads the checkout, not what a hook
+      # installs into it (an ansible-lint's collections under `.ansible/`).
       - name: gitleaks full history
         run: pre-commit run gitleaks_history --hook-stage manual --all-files
 
       - name: gitleaks working tree
         run: pre-commit run gitleaks_tree --hook-stage manual --all-files
+
+      # The commit-time gitleaks hook scans the staged diff, which is empty here;
+      # the scans above cover every commit and the tree. `node_lint` and `ty`
+      # need the project's dependencies, which the node and python workflows
+      # install.
+      - name: Run every hook on every file
+        env:
+          SKIP: gitleaks-system,node_lint,ty
+        run: pre-commit run --all-files --show-diff-on-failure
 # hq:end

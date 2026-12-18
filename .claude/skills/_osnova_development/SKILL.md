@@ -24,24 +24,23 @@ A SPEC change is a diff the owner approves first.
    (`tests/matrix.sh`, `dockerfiles.sh`, `workflows.sh`, `tools.sh`, `smoke.sh`).
 2. Make the change.
 3. An image change is proven on this host: `make build`, then
-   `make smoke IMAGE=ghcr.io/denyka/osnova/<name>:latest`.
-4. `make lint`, then `make test`.
+   `make smoke IMAGE=ghcr.io/denyka/osnova/<name>:latest`, which boots the
+   documented contract and the Molecule form. Docker Desktop has no
+   AppArmor; the pull request's `ci.yml` proves both forms on an AppArmor
+   host (SPEC 7.1).
+4. `make lint`, then `make test`, each run bare.
 5. Run the four HQ checks from HQ's `.claude/tools/`:
-   - `check_templates.sh --applies docker,docker_bake,github .` reports two
-     declared deviations ([SPEC 14](../../../docs/SPEC.md)): the CHANGELOG
-     header states calendar versioning, and the `docker_bake.yml` workflow
-     is not carried. Anything else is drift.
-   - `check_conventions.sh .` and `audit_project.sh .` report clean.
-   - `audit_security.sh .` reports four findings today: the local composite
-     action reads as unpinned (`ci.yml`, `release.yml`), and `release.yml`
-     and `watch.yml` carry job-level permissions blocks (both declared,
-     SPEC 14). Any other finding is new.
+   - `check_templates.sh .` reports four `declared:` lines, the SPEC 14
+     rows (`makefile_release`, `workflow_docker`, `makefile_docker`,
+     `workflow_release_docker`). Anything else is drift.
+   - `check_conventions.sh .`, `audit_project.sh .` and
+     `audit_security.sh .` report clean. Any finding is new.
 6. Add a line under `[Unreleased]` in `CHANGELOG.md` for a user-visible change.
 
 ## Hard rules
 
 Nothing is published from a developer machine
-([SPEC 11 and 13](../../../docs/SPEC.md)); the invariants every change must
+([SPEC 13 and 14](../../../docs/SPEC.md)); the invariants every change must
 keep are in [SPEC 2](../../../docs/SPEC.md) and its section 15. A SPEC
 change is approved by the owner first.
 

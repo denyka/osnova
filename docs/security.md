@@ -14,13 +14,13 @@ enables by hand.
 | The publish path | Someone other than the pipeline publishes under the project's name | Only `release.yml` holds package write scope; the registry login happens only after the image has been scanned and booted, immediately before the push, and is logged out right after the config-digest assertion (the job token itself exists for the whole job: see the accepted exposures); the pushed image is asserted to be the scanned one by config digest; the signature identity names that workflow; no long-lived registry credential | `permissions:` blocks of `release.yml`; the composite action; [verify a release](how_to/verify_a_release.md) |
 | The repository | A secret or a credential enters the tree | The only credential is the job-scoped `GITHUB_TOKEN`; gitleaks and private-key detection over tree and history; ignore rules refuse files named like secrets | `.pre-commit-config.yaml`; `lint.yml` |
 | The default branch | A change merges without the gate | Branch ruleset, a pull request for every change and the required checks (see below) | The forge module in HQ, applied by the owner |
-| The consumer's host | The run contract gives the container more than it needs | The documented contract is the least that boots systemd; the privileged form is documented only for Molecule | [The run contract exposure](#the-run-contract-exposure) |
+| The consumer's host | The run contract gives the container more than it needs | The documented contract adds one capability and lifts AppArmor, nothing else; the Molecule form adds no capability and is never privileged | [The run contract exposure](#the-run-contract-exposure) |
 
 ## The run contract exposure
 
 The documented contract is `--cgroupns=host`, the cgroup mount read-write,
 `--cap-add SYS_ADMIN` and `--security-opt apparmor=unconfined`
-([SPEC 7.1](SPEC.md), [decision 0002](../_decisions/0002-reduced-run-contract.md)).
+([SPEC 7.1](SPEC.md), [decision 0002](../_decisions/0002_reduced_run_contract.md)).
 
 | Setting | What the container can do |
 | --- | --- |
@@ -29,9 +29,11 @@ The documented contract is `--cgroupns=host`, the cgroup mount read-write,
 | `apparmor=unconfined` | No AppArmor confinement: the mount, file and signal rules of Docker's default profile no longer apply; what the capability set allows is allowed. A host without AppArmor ignores the option |
 | Still in force | Default seccomp profile; no host devices |
 
-`--privileged` adds on top of that every capability, every host device,
-and no seccomp confinement. Container root is then roughly host
-root. It is documented only because Molecule's docker driver needs it.
+The Molecule form ([SPEC 7.2](SPEC.md)) holds less: the same host cgroup
+namespace and read-write cgroup tree, so it too can write the Docker
+host's whole cgroup hierarchy, but Docker's default capabilities, seccomp
+and AppArmor profiles, tmpfs on `/run`, `/run/lock` and `/tmp`, and no
+host devices. `--privileged` is never documented.
 
 The images run as root and carry `sudo`. They are for trusted development
 machines and CI runners, never a shared or production host.
@@ -47,12 +49,12 @@ machines and CI runners, never a shared or production host.
   releases exist, so an old pin stops resolving. Serving unfixed
   vulnerabilities indefinitely is the worse exposure. Mirror an image to
   keep it ([tags](reference/tags.md)).
-- The smoke suite boots the fresh image, upstream content included, under
-  `--privileged` on the runner that then pushes it. A privileged container
-  is roughly host root on the runner: it can reach the BuildKit daemon and
-  read the memory of the runner process, which holds the job's
-  `GITHUB_TOKEN` with `packages: write` for the whole job, whether or not a
-  registry login has happened. The login placement keeps the credential out
+- The smoke suite boots the fresh image, upstream content included, on the
+  runner that then pushes it, under both forms. Nothing boots privileged,
+  but the documented contract holds `SYS_ADMIN` without an AppArmor
+  profile and both forms write the runner's cgroup tree. The runner
+  process holds the job's `GITHUB_TOKEN` with `packages: write` for the
+  whole job, whether or not a registry login has happened. The login placement keeps the credential out
   of the Docker configuration a container would read first; it does not
   remove the token from the runner. The pipeline asserts that the pushed
   image's config digest is the scanned one's; a tampered BuildKit cache that
@@ -111,7 +113,7 @@ does. The repository relies on:
   push, no deletion.
 - A pull-request rule on that ruleset with zero required approvals, so
   every change goes through the gate.
-- Required checks `pre-commit + make test` (`lint.yml`),
+- Required checks `lint` (`lint.yml`),
   `verify (linux/amd64)` and `verify (linux/arm64)` (`ci.yml`): the job
   names, as GitHub lists them. The two `verify` jobs are plain jobs, not
   a matrix, so each skips at job level on a documentation-only change

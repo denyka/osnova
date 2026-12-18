@@ -12,7 +12,7 @@ MAKEFLAGS += --no-builtin-rules
 # read after every block is, hence the second expansion.
 .SECONDEXPANSION:
 PRE_COMMIT_BIN ?= pre-commit
-.PHONY: help install-hooks lint format test
+.PHONY: help install_hooks lint format test
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "\nosnova — make targets\n"} \
@@ -23,7 +23,7 @@ help: ## Show this help
 
 ##@ Quality
 
-install-hooks: ## Install the git hooks (the hook types the pre-commit config names)
+install_hooks: ## Install the git hooks (the hook types the pre-commit config names)
 	@$(PRE_COMMIT_BIN) install
 
 lint: ## Run every linter (pre-commit on all files; the suites run in make test)
@@ -37,10 +37,10 @@ test: $$(TEST_TARGETS) ## Run the tests of every type the repository declares
 # hq:end
 
 # hq:begin _std_shell/makefile_shell.fragment
-TEST_TARGETS += test-shell
-.PHONY: test-shell
+TEST_TARGETS += test_shell
+.PHONY: test_shell
 
-test-shell:
+test_shell:
 	@bash tests/run.sh
 # hq:end
 

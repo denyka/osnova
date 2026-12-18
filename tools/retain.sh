@@ -20,13 +20,17 @@
 # skipped; any other failed delete (401, 403, 408, 429 and 5xx included) stops the script with exit 1. The last line
 # reports the kept, deleted and skipped counts.
 # Needs gh (authenticated: GH_TOKEN or GITHUB_TOKEN), jq and docker.
+#   retain.sh -h|--help   print this text, exit 0
 set -euo pipefail
+
+# help prints this script's header comment
+help() { sed -n '2,/^set -/{/^set -/!s/^# \{0,1\}//p;}' "${BASH_SOURCE[0]}"; }
 
 owner="" package="" keep=5 max_age=90 released="" today="" dry_run=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --owner | --package | --keep | --max-age-days | --released | --today)
-            [[ $# -ge 2 ]] || { printf 'retain: %s needs a value\n' "$1" >&2; exit 2; }
+            [[ $# -ge 2 ]] || { printf 'retain: %s needs a value; see --help\n' "$1" >&2; exit 2; }
             case "$1" in
                 --owner) owner="$2" ;;
                 --package) package="$2" ;;
@@ -38,22 +42,23 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --dry-run) dry_run=true; shift ;;
-        *) printf 'usage: %s --owner OWNER --package PKG [--keep N] [--max-age-days N] [--released FILE] [--today YYYY.MM.DD] [--dry-run]\n' "$0" >&2; exit 2 ;;
+        -h | --help) help; exit 0 ;;
+        *) printf 'retain: unknown argument %s; see --help\n' "$1" >&2; exit 2 ;;
     esac
 done
 dated='^[0-9]{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[12][0-9]|3[01])$'
 [[ -n "${today}" ]] || today="$(date -u +%Y.%m.%d)"
 [[ -n "${owner}" && -n "${package}" && "${keep}" =~ ^[0-9]+$ && "${max_age}" =~ ^[0-9]+$ && "${today}" =~ ${dated} ]] \
-    || { printf 'retain: --owner, --package, a numeric --keep and --max-age-days and a --today of YYYY.MM.DD are required\n' >&2; exit 2; }
+    || { printf 'retain: --owner, --package, a numeric --keep and --max-age-days and a --today of YYYY.MM.DD are required; see --help\n' >&2; exit 2; }
 # the released list is read once; one that names no dated tag would orphan every tag, so it is refused
 released_list=""
 if [[ -n "${released}" ]]; then
-    [[ -r "${released}" ]] || { printf 'retain: cannot read --released %s\n' "${released}" >&2; exit 2; }
+    [[ -r "${released}" ]] || { printf 'retain: cannot read --released %s; see --help\n' "${released}" >&2; exit 2; }
     while IFS= read -r line || [[ -n "${line}" ]]; do
         line="${line#v}"
         [[ "${line}" =~ ${dated} ]] && released_list+="${line}"$'\n'
     done < "${released}"
-    [[ -n "${released_list}" ]] || { printf 'retain: --released %s names no dated tag; refusing to treat every tag as an orphan\n' "${released}" >&2; exit 2; }
+    [[ -n "${released_list}" ]] || { printf 'retain: --released %s names no dated tag; refusing to treat every tag as an orphan; see --help\n' "${released}" >&2; exit 2; }
 fi
 
 encoded="${package//\//%2F}"

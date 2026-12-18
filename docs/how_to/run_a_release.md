@@ -16,7 +16,7 @@ no issue.
 
 The `main` ruleset comes from the forge module in HQ: linear history,
 signed commits, no force push, no deletion, a pull-request rule with zero
-required approvals, and the required checks `pre-commit + make test` (the
+required approvals, and the required checks `lint` (the
 `lint` workflow), `verify (linux/amd64)` and `verify (linux/arm64)`
 (`ci.yml`), strict. The owner sets the rest once, by hand, in the
 repository and package settings ([SPEC 4.1 and 14](../SPEC.md)):
@@ -132,7 +132,7 @@ no path filter. Its `changes` job classifies the change, and the two
 documentation-only change, so the required checks `verify (linux/amd64)`
 and `verify (linux/arm64)` pass as skipped and the pull request can merge.
 A matrix job would not: skipped before expansion, it reports one check
-under its unexpanded name and the required contexts stay pending. `pre-commit + make test` runs and passes on
+under its unexpanded name and the required contexts stay pending. `lint` runs and passes on
 every pull request; a draft runs it alone. A workflow skipped by a path
 filter would leave its required checks pending.
 

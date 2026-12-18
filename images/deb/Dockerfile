@@ -14,7 +14,6 @@ ARG DEBIAN_FRONTEND=noninteractive
 # stage's tree alone, so deleting them here deletes them from the image.
 # Stripping keeps every copyright file (redistribution needs it) and empties
 # the machine id so systemd generates a fresh one on each first boot (6.3).
-# hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends systemd systemd-sysv python3 python3-apt sudo ca-certificates dbus \

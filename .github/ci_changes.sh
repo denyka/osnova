@@ -11,7 +11,12 @@
 # Outputs: code and draft. A pull_request event supplies PR_BASE_SHA,
 # PR_HEAD_SHA and PR_DRAFT through the environment. Any other event (a push
 # to main) runs everything.
+#
+#   ci_changes.sh -h|--help   print this text, exit 0
 set -euo pipefail
+
+# help prints this script's header comment
+help() { sed -n '2,/^set -/{/^set -/!s/^# \{0,1\}//p;}' "${BASH_SOURCE[0]}"; }
 
 # classify reads paths on stdin and prints code=true|false. The first
 # matching pattern wins. Documentation is HQ's set: anything else is code.
@@ -60,10 +65,11 @@ main() {
 }
 
 case "${1:-}" in
+-h | --help) help ;;
 --classify) classify ;;
 "") main ;;
 *)
-  printf 'usage: %s [--classify]\n' "$0" >&2
+  printf 'ci_changes: unknown argument %s; see --help\n' "$1" >&2
   exit 2
   ;;
 esac

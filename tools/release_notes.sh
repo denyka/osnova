@@ -11,11 +11,14 @@
 #   tag_exists --tag T     exit 0 when git tag vT exists here, 1 when it does not,
 #                          3 (with git's message) on any other git failure
 # Every --flag needs a value; otherwise usage, exit 2.
+#   release_notes.sh -h|--help   print this text, exit 0
 set -euo pipefail
 
 registry="ghcr.io/denyka/osnova"
 
-usage() { printf 'usage: %s record|notes|tag_exists ...\n' "$0" >&2; exit 2; }
+# help prints this script's header comment
+help() { sed -n '2,/^set -/{/^set -/!s/^# \{0,1\}//p;}' "${BASH_SOURCE[0]}"; }
+usage() { printf 'release_notes: usage: record|notes|tag_exists ...; see --help\n' >&2; exit 2; }
 
 record() {
     local tag="" commit="" run="" bases="" digests=""
@@ -57,7 +60,7 @@ record() {
 }
 
 notes() {
-    local record="$1"
+    local record="${1:-}"
     [[ -f "${record}" ]] || usage
     local tag commit run first
     tag="$(jq -r .tag "${record}")"; commit="$(jq -r .commit "${record}")"; run="$(jq -r .run "${record}")"
@@ -86,6 +89,7 @@ tag_exists() {
 
 cmd="${1:-}"; shift || true
 case "${cmd}" in
+    -h | --help) help ;;
     record) record "$@" ;;
     notes) notes "$@" ;;
     tag_exists) tag_exists "$@" ;;

@@ -1,6 +1,6 @@
 # Pipeline
 
-Four workflows and one composite action ([SPEC 8 to 10](../SPEC.md)). Every
+Five workflows and one composite action ([SPEC 8 to 10](../SPEC.md)). Every
 job has `timeout-minutes`. Every action is pinned to a commit SHA with its
 version in a comment; the versions are listed here. Runners are pinned to
 one OS release: `ubuntu-24.04` for `linux/amd64`, `ubuntu-24.04-arm` for
@@ -11,12 +11,13 @@ one OS release: `ubuntu-24.04` for `linux/amd64`, `ubuntu-24.04-arm` for
 | Action | Version | Used by |
 | --- | --- | --- |
 | `actions/checkout` | v7.0.1 | every workflow |
-| `actions/setup-python` | v7.0.0 | `lint.yml` |
-| `terraform-linters/setup-tflint` | v6.3.2 | `lint.yml` (only where `.tf` files exist) |
+| `actions/setup-python` | v7.1.0 | `lint.yml` |
+| `actions/setup-node` | v7.2.0 | `lint.yml` |
+| `actions/cache` | v6.1.0 | `lint.yml` |
 | `docker/setup-buildx-action` | v4.4.1 | `ci.yml`, `release.yml`, `watch.yml` |
-| `docker/login-action` | v4.6.0 | the composite action, `release.yml`, `watch.yml` |
+| `docker/login-action` | v4.8.0 | the composite action, `release.yml`, `watch.yml` |
 | `docker/bake-action` | v7.5.0 | the composite action |
-| `sigstore/cosign-installer` | v4.1.2 | `release.yml`, `watch.yml` |
+| `sigstore/cosign-installer` | v4.1.4 | `release.yml`, `watch.yml` |
 | `actions/upload-artifact` | v7.0.2 | `release.yml` |
 | `actions/download-artifact` | v8.0.2 | `release.yml` |
 | `actions/attest-build-provenance` | v4.2.2 | `release.yml` |
@@ -37,14 +38,25 @@ generator image by tag and digest, because BuildKit writes the provenance.
 HQ's lint workflow, verbatim, on the pinned `ubuntu-24.04` runner: every
 hook on every file and the secret scans. gitleaks is pinned in its `env`
 block; hadolint comes from `.github/hook_tools.sh`, each download verified
-against the sha256 recorded beside its version. HQ's shell workflow runs
-the suites.
+against the sha256 recorded beside its version. `shell.yml` runs the
+suites.
 
 | Item | Value |
 | --- | --- |
-| Trigger | push to `main`, pull request to `main`; `workflow_call` is HQ's and unused here |
+| Trigger | push to `main`, pull request to `main` |
 | Permissions | `contents: read` |
-| Job `pre-commit` | 20 minutes, check name `pre-commit + make test`: sets up Python, Node.js and Go, installs hadolint, Trivy and the pinned pre-commit from `.github/requirements.txt`, runs every hook on every file but `tests`, audits `.github` with Trivy (HIGH and CRITICAL fail), runs gitleaks over history and tree, checks every hook revision and action pin against the commit its tag names, then `make test` |
+| Job `hooks` | 20 minutes, check name `lint`. Steps in order: checkout with full history; set up Python; set up Node.js (so markdownlint does not fetch the newest release); install gitleaks, verified against its pinned sha256; install the types' hook tools (`.github/hook_tools.sh`, hadolint); install pre-commit from `.github/requirements.txt` with `--require-hashes`; cache `~/.cache/pre-commit`; gitleaks over the full history (`gitleaks_history`); gitleaks over the working tree (`gitleaks_tree`); run every hook on every file with `SKIP=gitleaks-system,node_lint,ty` |
+| Concurrency | cancels a superseded run of the same ref |
+
+## shell.yml
+
+The bash suites, on the runner's bash ([SPEC 10](../SPEC.md)).
+
+| Item | Value |
+| --- | --- |
+| Trigger | push to `main`, pull request to `main` (opened, synchronize, reopened, ready for review), both with `paths-ignore` over the documentation set |
+| Permissions | `contents: read` |
+| Job `suites` (id `check`) | 15 minutes, skipped on a draft pull request: checkout without persisted credentials, then `bash tests/run.sh` |
 | Concurrency | cancels a superseded run of the same ref |
 
 ## ci.yml

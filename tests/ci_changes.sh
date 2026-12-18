@@ -86,4 +86,15 @@ rc=0
 if [[ "${rc}" -ne 0 ]]; then t_ok "event: unknown SHAs exit non-zero"; else t_fail "event: unknown SHAs exited 0"; fi
 t_assert_eq 0 "$(wc -c <"${out}" | tr -d ' ')" "event: unknown SHAs write nothing"
 
+# --help: usage on stdout, nothing on stderr, exit 0; an unknown option: one line naming --help on stderr, exit 2
+tool=ci_changes
+rc=0; bash "${script}" --help >"${scratch}/help.out" 2>"${scratch}/help.err" || rc=$?
+t_assert_eq 0 "${rc}" "${tool}: --help exits 0"
+t_assert_eq 1 "$(grep -c "^ci_changes.sh " "${scratch}/help.out")" "${tool}: --help prints usage on stdout"
+t_assert_eq 0 "$(wc -c <"${scratch}/help.err" | tr -d ' ')" "${tool}: --help prints nothing on stderr"
+rc=0; bash "${script}" --bogus >"${scratch}/bad.out" 2>"${scratch}/bad.err" || rc=$?
+t_assert_eq 2 "${rc}" "${tool}: an unknown option exits 2"
+t_assert_eq 1 "$(wc -l <"${scratch}/bad.err" | tr -d ' ')" "${tool}: an unknown option prints one stderr line"
+t_assert_eq 1 "$(grep -c -- "--help" "${scratch}/bad.err")" "${tool}: the usage error points to --help"
+t_assert_eq 0 "$(wc -c <"${scratch}/bad.out" | tr -d ' ')" "${tool}: an unknown option prints nothing on stdout"
 t_finish
