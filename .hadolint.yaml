@@ -1,11 +1,16 @@
-# .hadolint.yaml — every rule on; untagged and latest images, root, and
-# unpinned package installs are errors.
+# hq:begin _std_docker/hadolint.yaml
+# .hadolint.yaml — every rule on; untagged and latest images, root and unpinned pip installs are
+# errors. Distribution packages stay unpinned (DL3008, DL3018, DL3041): the archives keep only the
+# current version, so a pin breaks the build; the digest-pinned base and the image scan hold the rest.
 failure-threshold: warning
 override:
   error:
     - DL3006
     - DL3007
     - DL3002
-    - DL3008
     - DL3013
-    - DL3018
+ignored:
+  - DL3008
+  - DL3018
+  - DL3041
+# hq:end

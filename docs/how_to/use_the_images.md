@@ -20,7 +20,7 @@ The image's command is `/sbin/init`, so none is given. The wait prints
 
 | Flag | Why |
 | --- | --- |
-| `--cgroupns=host` | systemd manages its own hierarchy; a private namespace does not boot |
+| `--cgroupns=host` | systemd manages its own hierarchy; a private namespace does not boot on GitHub's runners |
 | `-v /sys/fs/cgroup:/sys/fs/cgroup:rw` | systemd needs the cgroup tree writable |
 | `--cap-add SYS_ADMIN` | the one capability systemd needs beyond Docker's defaults; without it Debian boots `degraded` |
 | `--security-opt apparmor=unconfined` | Docker's default AppArmor profile denies every mount and systemd mounts `/run` at boot; without it PID 1 exits on a Debian or Ubuntu host, and a host without AppArmor ignores the option |
@@ -45,25 +45,33 @@ are in [images](../reference/images.md).
 
 ## Molecule
 
-Molecule's docker driver expresses the same contract with
-`privileged: true`. That is the only reason the compatibility form exists
-([SPEC 7.2](../SPEC.md)):
+Molecule's docker driver boots the images without `privileged`
+([SPEC 7.2](../SPEC.md)): the host's cgroup namespace, the cgroup tree
+read-write, and tmpfs on `/run`, `/run/lock` and `/tmp`, with Docker's
+default capabilities, seccomp and AppArmor profiles and no host devices.
 
 ```yaml
 platforms:
   - name: instance
-    image: ghcr.io/denyka/osnova/debian13:latest
+    image: ghcr.io/denyka/osnova/debian13:<YYYY.MM.DD>@sha256:<index digest>
     pre_build_image: true
     command: /sbin/init
-    privileged: true
     cgroupns_mode: host
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
 ```
 
-`privileged: true` gives the container every capability and host device
-and removes the seccomp and AppArmor confinement. Container root is
-roughly host root. Use it only on a machine you trust with that.
+`command: /sbin/init` stays: the driver replaces the image's command
+otherwise. Every mount is needed: without the tmpfs `/run/lock`, debian12
+and ubuntu2404 exit at boot and debian13 comes up `degraded`. The bind
+mount exposes the Docker host's whole cgroup tree, writable: run the form
+only on trusted machines and ephemeral CI runners. Pin the image by dated
+tag and index digest (see [Pinning](#pinning)); the digests are in each
+release's notes.
 
 ## Podman
 
@@ -95,8 +103,9 @@ neither of which needs such a step.
 | Latest | `debian13:latest` | moves on every release |
 | Dated tag | `debian13:2026.10.19` | ninety days, and in any case while it is one of the five newest releases |
 | Digest | `debian13@sha256:<digest>` | as long as the dated tag it came from exists |
+| Dated tag and digest | `debian13:2026.10.19@sha256:<digest>` | as the dated tag; the pull refuses anything but that index, and the tag says how old it is |
 
 Retention deletes a dated tag once it is older than ninety days and five
 newer releases exist ([tags](../reference/tags.md)). To pin for longer,
-mirror the image into a registry you control. Digests are listed in the
-release notes and in `record.json` ([verify a release](verify_a_release.md)).
+mirror the image into a registry you control. The digest is the
+multi-architecture index digest; it is listed in the release notes and in `record.json` ([verify a release](verify_a_release.md)).

@@ -16,7 +16,11 @@
 # or whose index lacks linux/amd64 or linux/arm64 (--json) fails the run and
 # prints nothing for that image: an unreachable registry must never read as
 # "unchanged" (SPEC 9). A failed docker call keeps its stderr visible.
+#   resolve_bases.sh -h|--help   print this text, exit 0
 set -euo pipefail
+
+# help prints this script's header comment
+help() { sed -n '2,/^set -/{/^set -/!s/^# \{0,1\}//p;}' "${BASH_SOURCE[0]}"; }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 matrix="${root}/matrix.yml"
@@ -157,6 +161,7 @@ resolve_all() {
 }
 
 case "${1:-}" in
+    -h | --help) help ;;
     --list) list ;;
     --json)
         resolved="$(resolve_all platforms)"
@@ -167,5 +172,5 @@ case "${1:-}" in
         resolved="$(resolve_all)"
         printf '%s\n' "${resolved}" | awk '{ n=toupper($1); printf "BASE_%s=%s@%s\n", n, $3, $4 }'
         ;;
-    *) printf 'usage: %s [--list|--json]\n' "$0" >&2; exit 2 ;;
+    *) printf 'resolve_bases: unknown argument %s; see --help\n' "$1" >&2; exit 2 ;;
 esac

@@ -2,13 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 2026.12.08 |
-| Status | APPROVED by owner, 2026-12-08 |
+| Status | APPROVED by owner, 2026-12-18 |
 | Owner | Denys Neichev |
 | Scope | The whole `osnova` repository, the images it publishes and the pipeline that publishes them |
 | Types | docker, shell |
 | Hosting | github |
-| Visibility | public |
 
 This document is the single source of truth for osnova. Anything in the
 repository that disagrees with it is wrong and is corrected to match it.
@@ -41,8 +39,8 @@ itself reads as a model of how a public image project is built and run.
 Upstream-tracking images: every image is its upstream base rebuilt with
 the upstream's own fixes on a schedule (HQ SPEC 14). The declaration is
 what lets the base be a tag resolved to a digest at build and recorded
-(section 8.4), the package rules be ignored inline with their reason
-(section 6.3), and the init image run as root with the statement above
+(section 8.4), the one hadolint rule its flattening copy trips (DL3067)
+be ignored inline with its reason (section 6.3), and the init image run as root with the statement above
 its final stage and the Trivy exemption scoped to it (section 7).
 
 ### 1.1 Out of scope
@@ -72,11 +70,9 @@ its final stage and the Trivy exemption scoped to it (section 7).
   file, dispatches the work and reviews every diff. Implementers write
   code and commit locally. The release pipeline (section 8) is the one
   actor that creates tags and releases, and it does so unattended.
-- **Version.** This file's version is its revision date, in the form of
-  the image tags of section 8.2. Image releases are dated builds and are
-  not revisions of this file, and a release bumps nothing here; a change
-  to this file that changes what an image contains reaches consumers in
-  the next dated release (section 17).
+- **Version.** This file carries no version. Image releases are dated
+  builds, and a change to this file that changes what an image contains
+  reaches consumers in the next dated release (section 8.2).
 
 ## 3. Principles
 
@@ -94,7 +90,7 @@ its final stage and the Trivy exemption scoped to it (section 7).
    blob by the same workflow identity that signs the images, on a release
    the repository setting makes immutable (section 8.4).
 5. **Native only.** Every build and every test runs on the architecture it
-   targets. No emulation, anywhere, ever (ADR 0001).
+   targets. No emulation, anywhere, ever (decision 0001).
 6. **Evidence over recollection.** Every claim about a contract is proven
    by a test on every build. A rule enters this file only with a check that
    enforces it (section 15).
@@ -117,23 +113,26 @@ its final stage and the Trivy exemption scoped to it (section 7).
 | --- | --- | --- |
 | A published image | A consumer pulls something other than what the pipeline built | Keyless cosign signature on every index, bound to this repository's release workflow identity, and verified by the pipeline itself before `latest` moves; a GitHub artifact attestation on every index; SBOM and SLSA provenance attached per architecture; the record signed as a blob on an immutable release; digest table in the release notes |
 | The build input | A compromised or stale upstream base | Base resolved to its index digest at build time and recorded in labels, provenance and the release, with its per-architecture digests; upstream patches applied at build; Trivy gate on fixable HIGH and CRITICAL before any push; the daily watch rebuilds when a fix exists |
-| The pipeline | A third-party action or tool runs code it did not yesterday | Every action pinned to a commit SHA with its version in a comment; the BuildKit and SBOM generator images pinned by digest; Trivy verified against a sha256 pinned in the tree; `persist-credentials: false` on every checkout the project writes (section 14 for HQ's lint workflow); least-privilege permissions per job; third-party actions kept to the minimum section 8.9 lists |
+| The pipeline | A third-party action or tool runs code it did not yesterday | Every action pinned to a commit SHA with its version in a comment; the BuildKit and SBOM generator images pinned by digest; Trivy verified against a sha256 pinned in the tree; `persist-credentials: false` on every checkout; least-privilege permissions per job; third-party actions kept to the minimum section 8.9 lists |
 | The publish path | Someone other than the pipeline publishes under the project's name | Only the release workflow holds package write scope; the registry login happens only after the image has been scanned and booted, immediately before the push, and is logged out after it (the job token itself exists for the whole job: section 4.2); the cosign identity names that workflow, so a consumer's `cosign verify` refuses anything else; the pushed image is asserted to be the scanned one by config digest; no long-lived registry credential exists |
 | The repository | A secret or a credential enters the tree | No secret exists in this repository: the only credential is the job-scoped `GITHUB_TOKEN`; gitleaks and private-key detection in pre-commit and CI over tree and history; the ignore rules refuse files named like secrets |
 | The default branch | A change merges without the gate | Ruleset from the forge: linear history, signed commits, no force push, no deletion; a pull request required for every change and the lint and image gates required on it, all from the forge module |
-| The consumer's host | The run contract gives the container more than it needs | The documented contract is the least that boots systemd under Docker (section 7); the privileged form is documented only for Molecule's driver; the exposure is stated in `docs/security.md`, not hidden |
+| The consumer's host | The run contract gives the container more than it needs | The documented contract adds one capability and lifts AppArmor, nothing else (section 7.1); the Molecule form adds no capability and is never privileged (section 7.2); the exposure of each is stated in `docs/security.md`, not hidden |
 
 ### 4.2 Accepted exposures
 
 - The reduced run contract shares the host cgroup namespace and mounts the
   cgroup tree read-write. A process in the container can read and write
   the host's cgroup hierarchy. It cannot reach host devices, keeps the
-  default seccomp and AppArmor profiles and holds one added capability.
-  This is far less than `--privileged` and still not isolation; the images
-  are for trusted development machines and CI runners.
-- The privileged compatibility form makes container root roughly host
-  root. It exists because Molecule's docker driver cannot express the
-  reduced contract on every host; it is documented with that warning.
+  default seccomp profile, runs without an AppArmor profile and holds one
+  added capability. This is far less than `--privileged` and still not
+  isolation; the images are for trusted development machines and CI
+  runners.
+- The Molecule form shares the host cgroup namespace and mounts the cgroup
+  tree read-write too, so it exposes the Docker host's whole cgroup tree,
+  writable. It keeps Docker's default capabilities, seccomp and AppArmor
+  profiles and reaches no host device; it runs only on trusted machines
+  and ephemeral CI runners.
 - The images run as root and carry `sudo` for tooling that expects it.
   Root does not need a password for `sudo`, which is stock behaviour, not
   a change this project makes.
@@ -150,18 +149,16 @@ its final stage and the Trivy exemption scoped to it (section 7).
   repository, which is the owner and the pipeline. The repository has no
   other collaborators; adding one changes section 4.1 first.
 - The smoke suite boots the freshly built image, upstream content
-  included, under `--privileged` on the runner that then pushes it. A
-  privileged container is roughly host root on the runner: it can reach
-  the BuildKit daemon, and it can read the memory of the runner process,
-  which holds the job's `GITHUB_TOKEN` with `packages: write` for the
-  whole job, whether or not a registry login has happened. The login
-  placement of section 8.3 step 5 keeps the credential out of the Docker
-  configuration a container would read first; it does not remove the
-  token from the runner. Pushing from a job that never runs the image
-  would move every image between jobs as an artifact, which principle 9
-  declines, and dropping the privileged boot from the release build would
-  leave the compatibility form proven only by the pull request gate. The
-  pipeline asserts that the pushed image's config digest is the scanned
+  included, on the runner that then pushes it, under both forms of
+  section 7. Nothing boots privileged, but the documented contract holds
+  `SYS_ADMIN` without an AppArmor profile, and both forms write the
+  runner's cgroup tree. The runner process holds the job's `GITHUB_TOKEN`
+  with `packages: write` for the whole job, whether or not a registry
+  login has happened. The login placement of section 8.3 step 5 keeps the
+  credential out of the Docker configuration a container would read
+  first; it does not remove the token from the runner. Pushing from a job
+  that never runs the image would move every image between jobs as an
+  artifact, which principle 9 declines. The pipeline asserts that the pushed image's config digest is the scanned
   and booted image's; a tampered BuildKit cache that kept the config
   intact would pass that check. The exposure needs a compromised official
   upstream base image, in which case every consumer of that base is
@@ -210,15 +207,18 @@ osnova/
 ├── tests/                     suites run by make test (section 12); smoke/, the smoke suite, outside it
 │   ├── lib/harness.sh         HQ's test harness, verbatim
 │   └── run.sh                 HQ's suite runner, verbatim
-├── docs/                      SPEC, security, ADRs, how-tos, reference
+├── docs/                      SPEC, security, how-tos, reference
+├── _decisions/                the decision records and their INDEX.md (section 2)
 ├── .github/
 │   ├── workflows/
 │   │   ├── lint.yml           HQ's lint workflow, verbatim
+│   │   ├── shell.yml          HQ's shell workflow, verbatim: the suites of make test
 │   │   ├── ci.yml             native build, scan and boot on pull requests
 │   │   ├── release.yml        the unattended release (section 8)
 │   │   └── watch.yml          daily drift and CVE watch (section 9)
 │   ├── actions/build_and_verify/   the steps ci.yml and release.yml share
 │   ├── ci_changes.sh          the changes classifier of ci.yml (section 8.10)
+│   ├── hook_tools.sh          installs the hooks' tools for lint.yml (section 8.9)
 │   ├── trivy.sha256           the pinned Trivy version and its tarball digests (section 8.9)
 │   ├── dependabot.yml, CODEOWNERS, ISSUE_TEMPLATE/, pull_request_template.md
 │   └── requirements.txt       the pinned pre-commit for CI
@@ -232,7 +232,7 @@ osnova/
 
 Root hygiene files from HQ: `.editorconfig`, `.gitignore`,
 `.markdownlint.yaml`, `.pre-commit-config.yaml`, `.shellcheckrc`,
-`.yamllint.yaml`, `.hadolint.yaml`, `.dockerignore` (inert: the bake
+`.yamllint.yaml`, `.hadolint.yaml`, `.gitleaks.toml`, `.dockerignore` (inert: the bake
 contexts are the family directories, which hold only a Dockerfile).
 
 ## 6. Images
@@ -379,32 +379,37 @@ docker run -d --name box \
   ghcr.io/denyka/osnova/debian13:latest
 ```
 
-The image's command is `/sbin/init`, so no command is given. Each flag is
-required: the host cgroup namespace and the read-write cgroup mount let
-systemd manage its hierarchy; `SYS_ADMIN` is the one capability systemd
-needs beyond Docker's defaults. Without it the Debian family boots
-`degraded`. `apparmor=unconfined` lifts Docker's default AppArmor
-profile, which denies every `mount` whatever the capability set: systemd
-mounts a tmpfs on `/run` before its first unit, and with that mount
-refused PID 1 exits; a `/run` that Docker mounts instead gets systemd up
-only to `degraded`, because `systemd-sysusers` and
-`systemd-tmpfiles-setup` sandbox themselves with mounts of their own. A
-host without AppArmor accepts the option and ignores it; a Debian or
-Ubuntu host, the gate's runners included, needs it (ADR 0002, second
-addendum). This is the least Docker needs to boot systemd on a cgroup v2
-host (ADR 0002); a private cgroup namespace does not boot at all, and the
-`writable-cgroups` security option proposed for Docker is refused by
-Docker 29.8 (ADR 0002, first addendum). A cgroup v1 host is not
+The image's command is `/sbin/init`, so no command is given. Under this
+contract systemd mounts its own `/run`: the host cgroup namespace and the
+read-write cgroup mount let it manage its hierarchy, `SYS_ADMIN` lets it
+mount, and `apparmor=unconfined` lifts Docker's default AppArmor profile,
+which denies every `mount` whatever the capability set; with that mount
+refused PID 1 exits. A host without AppArmor accepts the option and
+ignores it; a Debian or Ubuntu host, the gate's runners included, needs
+it (decision 0002). A private cgroup namespace does not boot on the
+gate's runners, and the `writable-cgroups` security option proposed for
+Docker is refused by Docker 29.8 (decision 0002). A cgroup v1 host is not
 supported. The gate runs on Ubuntu runners, which carry AppArmor, so
 every pull request proves the contract on an AppArmor host.
 
-### 7.2 The compatibility form
+The contract is not the least that boots: the Molecule form of 7.2 adds
+no capability and keeps the AppArmor profile, because Docker mounts the
+filesystems systemd would otherwise mount itself. It stays the
+documented contract until a change to this section replaces it.
 
-Molecule's docker driver expresses the same contract with `privileged:
-true`, which lifts the AppArmor profile among everything else it grants,
-`cgroupns_mode: host` and the cgroup volume. The how-to gives that
-platform block verbatim and states what `--privileged` adds. Nothing in
-the images depends on it.
+### 7.2 The Molecule form
+
+Molecule's docker driver boots the images without `privileged` (HQ
+decision 0018): the host's cgroup namespace (`cgroupns_mode: host`),
+`/sys/fs/cgroup` bind-mounted read-write, and tmpfs `/run`, `/run/lock`
+and `/tmp`, with Docker's default capabilities, seccomp and AppArmor
+profiles and no host devices. In `docker run` terms:
+`--cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run
+--tmpfs /run/lock --tmpfs /tmp`. Each mount is required: without the
+`/run/lock` tmpfs some images exit at boot and others are `degraded`
+(decision 0002). The how-to gives the platform block verbatim, with the
+image pinned by dated tag and index digest. `privileged` is never
+documented. Nothing in the images depends on the form.
 
 ### 7.3 Podman
 
@@ -415,7 +420,7 @@ Podman when it is present.
 ### 7.4 What the smoke suite proves
 
 `tests/smoke/smoke.sh` boots the image under the documented contract and, on
-the same image, under the compatibility form, and asserts the same list
+the same image, under the Molecule form, and asserts the same list
 on each:
 
 1. `systemctl is-system-running` reaches `running` within sixty seconds.
@@ -470,7 +475,7 @@ changelog heading for a release is the image tag in brackets,
 
 Nothing in a base image is an interface with breaking changes: the
 distribution major is in the image name, so the only thing a version says
-is how fresh the image is, and a date says that exactly (ADR 0003).
+is how fresh the image is, and a date says that exactly (decision 0003).
 
 ### 8.3 Steps
 
@@ -694,7 +699,7 @@ The rules behind principle 9, each held by `tests/workflows.sh`:
   and the Trivy database are set up twice per run, not twelve times.
   Publish and retain are one job each, looping over the images.
 - `ci.yml` runs on every pull request, and on every push to `main` so
-  that the layer cache of section 8.10 is seeded from the merged tree; a
+  that the layer cache (below) is seeded from the merged tree; a
   push runs every job. On a pull request a `changes` job first classifies
   what the pull request touched with git alone, and the `verify` jobs
   skip when the change touched documentation alone: `**/*.md`, `docs/**`,
@@ -756,11 +761,14 @@ covers it.
 
 ## 10. Repository gates
 
-Every pull request to `main` passes three workflows before it can merge.
-The branch ruleset requires a pull request for every change and lists
-them as required checks, strict, so the branch is current with `main`
-when they pass; the rule and the checks come from the forge module with
-the rest of the ruleset.
+Every pull request to `main` runs three workflows before it can merge.
+The branch ruleset requires a pull request for every change and three
+checks, strict, so the branch is current with `main` when they pass:
+`lint` and the two `verify` jobs of `ci.yml`. The `suites` check of
+`shell.yml` runs but is not required: the template ignores documentation
+paths, and a skipped workflow would leave a required check waiting
+(section 14). The rule and the checks come from the forge module with the
+rest of the ruleset.
 
 | Workflow | Source | What it proves |
 | --- | --- | --- |
@@ -837,8 +845,8 @@ than restating them.
 
 ## 14. Deviations from HQ standards
 
-Each is declared here, carries its rationale, and is proposed back to HQ
-as an amendment so the fleet audit stops reporting it:
+Each is declared here and carries its rationale; HQ's tools read a
+declared row and report it as declared, not as a finding:
 
 | Template | Form here | Reason |
 | --- | --- | --- |
@@ -846,26 +854,32 @@ as an amendment so the fleet audit stops reporting it:
 | `_setup_makefile/makefile_release.fragment` | not carried; no Makefile target cuts, tags or publishes a release | releases are unattended (section 8.1): `release.yml` alone tags and publishes, and a `make release` would push a tag nothing builds from; the owner's manual path is the dispatch of `docs/how_to/run_a_release.md` |
 | `_std_docker/makefile_docker.fragment` | not carried: `make test` bakes nothing | `make build` bakes with the resolved bases the template's bare bake lacks, and `ci.yml` bakes every image on both architectures; `make test` stays green without Docker (section 11) |
 | `_std_github_actions/workflow_release_docker.yml` | osnova's own `release.yml`: the unattended matrix release of section 8.9, which builds, scans, signs and publishes every image and tags the run | the template releases one image from one tag the owner pushes; osnova's releases are unattended and publish the whole matrix |
-| `_std_docker/hadolint.yaml` | stricter: the package rules (DL3008, DL3018) stay on as errors instead of being ignored globally | each unpinned install carries its inline ignore with its reason (section 1, the upstream-tracking class), so a new one fails until it is justified |
 
-Two departures from HQ rules rather than templates:
+Four departures from HQ rules rather than templates:
 
 - **Workflow scopes.** HQ: every workflow holds `contents: read` and
   pushes nothing. Here the release and watch workflows hold the scopes of
   8.9 and 9: a publishing repository publishes, per job and minimal. HQ
-  SPEC 11.2 accepts the publishing shape; still outside it and reported by
-  HQ's audit: `actions: read` and `issues: write` in the failure report,
-  `actions: write` in the watch's dispatch job.
-- **SPEC version.** HQ: the SPEC version is the repository version and a
-  release bumps both. Here the SPEC version is its revision date and no
-  release bumps it (section 17): a release changes no interface. HQ SPEC
-  14 accepts calendar versioning; the rule itself stands.
+  SPEC 11.2 accepts the publishing shape; beyond it: `actions: read` and
+  `issues: write` in the failure report, `actions: write` in the watch's
+  dispatch job.
+- **Release notes.** HQ: a release's notes are its changelog section.
+  Here no one writes a release: the notes are generated from the signed
+  record (section 8.3), and the changelog lists what changed between
+  releases (section 16).
+- **Required checks.** HQ: only `lint` is a required check, because a
+  skipped workflow leaves one waiting. Here the two `verify` jobs are
+  required too (section 10): `ci.yml` carries no workflow filter and
+  skips them at job level, which passes.
+- **Template cadence.** HQ: a repository takes HQ's templates when it
+  prepares a release. osnova never prepares one by hand, so it takes them
+  once per HQ release.
 
-The base resolved at build, the inline package-rule ignores, the root
-init image and its Trivy exemption are HQ's upstream-tracking class,
-declared in section 1 and checked by HQ's project audit. Everything else in HQ's docker, shell, git, GitHub
-Actions and documentation standards applies unchanged. The amendments are
-proposed in `.dev/hq_amendments.md` until HQ carries them.
+The base resolved at build, the inline DL3067 ignore, the root init image
+and its Trivy exemption are HQ's upstream-tracking class, declared in
+section 1 and checked by HQ's project audit. Everything else in HQ's
+docker, shell, git, GitHub Actions and documentation standards applies
+unchanged.
 
 ## 15. Invariants
 
@@ -926,8 +940,6 @@ No tutorials. A page that duplicates another is cut to a link.
 Calendar versioning, `vYYYY.MM.DD`: image releases are dated builds (section 8.2): the git
 tag is `vYYYY.MM.DD`, the image tag `YYYY.MM.DD`, `latest` moves last
 (section 8.3), retention follows section 8.7, and every release is
-unattended (section 8.1). This file's version is its revision date
-(section 2) and no release bumps it: a base image has no interface with
-breaking changes, so the only version that means anything to a consumer
-is the date of the build. HQ's rule that the SPEC version is the
-repository version is deviated from under section 14.
+unattended (section 8.1). A base image has no interface with breaking
+changes, so the only version that means anything to a consumer is the
+date of the build.

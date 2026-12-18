@@ -64,5 +64,13 @@ By digest, from the release notes or `record.json`:
 docker pull ghcr.io/denyka/osnova/debian13@sha256:<digest>
 ```
 
+By both, the form a Molecule platform takes: the pull refuses anything but
+that index, and the tag says how old it is. The digest is the
+multi-architecture index digest:
+
+```bash
+docker pull ghcr.io/denyka/osnova/debian13:2026.10.19@sha256:<digest>
+```
+
 A pin older than ninety days, and beyond the five newest releases, stops
 resolving. Mirror the image to keep it longer ([use the images](../how_to/use_the_images.md)).

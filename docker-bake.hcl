@@ -1,4 +1,4 @@
-// osnova: the one build definition, local and CI (SPEC 3.3, 6.5).
+// osnova: the one build definition, local and CI (SPEC 3 principle 3, SPEC 6.5).
 // Every BASE_* variable defaults to the bare tag so the file parses alone;
 // `make build` and the pipeline override each with <tag>@sha256:<digest>
 // from tools/resolve_bases.sh through the environment.
@@ -12,7 +12,7 @@ variable "TAG" {
 }
 
 // Empty means the host's own platform: builds are native, never emulated
-// (SPEC 3.5). CI sets one platform per runner.
+// (SPEC 3 principle 5). CI sets one platform per runner.
 variable "PLATFORMS" {
   default = ""
 }

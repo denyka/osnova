@@ -14,7 +14,6 @@ FROM ${BASE_IMAGE} AS build
 # through the setuid helper unix_chkpwd, and a host whose AppArmor confines
 # that helper (Ubuntu 24.04) denies it the capability a 0000 file needs, so
 # sudo fails even for root (SPEC 6.3).
-# hadolint ignore=DL3041
 RUN microdnf upgrade -y \
     && microdnf install -y systemd python3 python3-dnf sudo ca-certificates dnf \
     && microdnf clean all \

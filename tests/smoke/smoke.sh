@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The run contract (SPEC 7.4): the image boots to `running` under the
-# documented contract and under the compatibility form; python3 and sudo
+# documented contract and under the Molecule form; python3 and sudo
 # work as root; the family package manager installs a service systemd then
 # runs; PID 1 is systemd; the machine id is fresh and differs per container;
 # no pebble, full curl or ubuntu user. The same list is asserted under both
@@ -131,9 +131,9 @@ if boot "documented contract" --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:r
     assert_contract "${c}" "documented contract"
 fi
 
-# 2. the compatibility form (SPEC 7.2): the same assertions
-if boot "compatibility form" --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw; then
-    assert_contract "${c}" "compatibility form"
+# 2. the Molecule form (HQ decision 0018): no privileged, default capabilities; the same assertions
+if boot "Molecule form" --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock --tmpfs /tmp; then
+    assert_contract "${c}" "Molecule form"
 fi
 if [[ "${#machine_ids[@]}" -eq 2 && -n "${machine_ids[0]}" && "${machine_ids[0]}" != "${machine_ids[1]}" ]]; then
     t_ok "the two containers hold different machine ids"

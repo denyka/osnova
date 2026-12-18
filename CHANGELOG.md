@@ -15,7 +15,12 @@ the versioning scheme is the one `docs/SPEC.md` states.
 - The smoke suite moves to `tests/smoke/smoke.sh`, outside `make test`: `make smoke`, `ci.yml` and `release.yml` run it, and without an image it fails instead of skipping.
 - Aligned with HQ's current standard: the Claude settings carry the fleet-skeleton denies (publishing, root-anchored class S reads, gopass, gpg decrypt, git hook and config edits); the security policy, `.gitignore`, `.editorconfig`, `.shellcheckrc`, `.claude/.gitignore`, the test harness and the runner follow HQ's templates.
 - The decision records move from `docs/adr/` to `_decisions/` with an index (HQ SPEC 14), which `CLAUDE.md` points to; the SPEC's Status row names its latest approval only.
-- Aligned with HQ v2027.01: the `tests` hook runs at push, so `make lint` and CI no longer skip it; Node 26.14.0 and setup-node v7.2.0 in the lint workflow; the `.claude` ignore rules add more key and credential files and Terraform state.
+- Aligned with HQ v2027.01: the `tests` hook runs at push, so `make lint` and CI no longer skip it; Node 26.14.0 and setup-node v7.2.0 in the lint workflow; the `.claude` ignore rules add more key and credential files and Terraform state; names take `_` (`make install_hooks`, `make test_shell`, the `no_ai_attribution` hook, the decision record files); the lint workflow scans for secrets before running the hooks; yamllint takes ansible-lint's rules; HQ's hadolint configuration replaces osnova's stricter one and the inline package-rule ignores; the SPEC carries no version or visibility row; the Claude settings no longer allow-list the gate, which runs bare.
+- Docs: pinning by dated tag and index digest is documented; the pipeline and Makefile references match the five workflows and `make help`; the required lint check is named `lint`; the decision records take HQ's record shape.
+
+### Security
+
+- Molecule boots the images without `privileged`: the host's cgroup namespace, the cgroup tree read-write and tmpfs `/run`, `/run/lock`, `/tmp` (HQ decision 0018). The smoke suite boots that form instead of `--privileged`, so no privileged container runs on the publishing runner; it reaches `running` on all six images and both architectures on GitHub's runners.
 
 ## [2026.12.03] - 2026-12-03
 

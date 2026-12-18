@@ -499,4 +499,16 @@ printf '[{"id":2,"name":"sha256:X","metadata":{"container":{"tags":[]}}}]\n' > "
 VERSIONS_JSON="${scratch}/none.json" retain >/dev/null 2>&1; rc=$?
 t_assert_eq 1 "${rc}" "empty keep set refuses"
 t_assert_eq "" "$(cat "${DELETED_LOG}")" "nothing deleted when refusing"
+# --help: usage on stdout, nothing on stderr, exit 0; an unknown option: one line naming --help on stderr, exit 2
+for tool in release_notes resolve_bases retain; do
+    rc=0; bash "tools/${tool}.sh" --help >"${scratch}/help.out" 2>"${scratch}/help.err" || rc=$?
+    t_assert_eq 0 "${rc}" "${tool}: --help exits 0"
+    t_assert_eq 1 "$(grep -c "^${tool}.sh " "${scratch}/help.out")" "${tool}: --help prints usage on stdout"
+    t_assert_eq 0 "$(wc -c <"${scratch}/help.err" | tr -d ' ')" "${tool}: --help prints nothing on stderr"
+    rc=0; bash "tools/${tool}.sh" --bogus >"${scratch}/bad.out" 2>"${scratch}/bad.err" || rc=$?
+    t_assert_eq 2 "${rc}" "${tool}: an unknown option exits 2"
+    t_assert_eq 1 "$(wc -l <"${scratch}/bad.err" | tr -d ' ')" "${tool}: an unknown option prints one stderr line"
+    t_assert_eq 1 "$(grep -c -- "--help" "${scratch}/bad.err")" "${tool}: the usage error points to --help"
+    t_assert_eq 0 "$(wc -c <"${scratch}/bad.out" | tr -d ' ')" "${tool}: an unknown option prints nothing on stdout"
+done
 t_finish
