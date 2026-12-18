@@ -9,23 +9,25 @@ development machines and CI runners, never a shared or production host
 
 ```bash
 docker run -d --name box \
-  --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --cap-add SYS_ADMIN \
-  --security-opt apparmor=unconfined \
+  --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+  --tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
   ghcr.io/denyka/osnova/debian13:latest
 docker exec box systemctl is-system-running --wait
 ```
 
 The image's command is `/sbin/init`, so none is given. The wait prints
-`running` when the system is up.
+`running` when the system is up. No capability is added and Docker's
+default seccomp and AppArmor profiles stay.
 
 | Flag | Why |
 | --- | --- |
 | `--cgroupns=host` | systemd manages its own hierarchy; a private namespace does not boot on GitHub's runners |
 | `-v /sys/fs/cgroup:/sys/fs/cgroup:rw` | systemd needs the cgroup tree writable |
-| `--cap-add SYS_ADMIN` | the one capability systemd needs beyond Docker's defaults; without it Debian boots `degraded` |
-| `--security-opt apparmor=unconfined` | Docker's default AppArmor profile denies every mount and systemd mounts `/run` at boot; without it PID 1 exits on a Debian or Ubuntu host, and a host without AppArmor ignores the option |
+| `--tmpfs /run`, `--tmpfs /run/lock`, `--tmpfs /tmp` | Docker mounts what systemd would otherwise mount itself, which Docker's default capabilities and AppArmor profile refuse; without the `/run/lock` tmpfs, debian12 and ubuntu2404 exit at boot and debian13 comes up `degraded` |
 
-The host must run cgroup v2; a cgroup v1 host is not supported
+The bind mount exposes the Docker host's whole cgroup tree, writable: run
+the images only on trusted machines and ephemeral CI runners. The host
+must run cgroup v2; a cgroup v1 host is not supported
 ([SPEC 7.1](../SPEC.md)).
 
 ## What the images do at boot
@@ -45,10 +47,8 @@ are in [images](../reference/images.md).
 
 ## Molecule
 
-Molecule's docker driver boots the images without `privileged`
-([SPEC 7.2](../SPEC.md)): the host's cgroup namespace, the cgroup tree
-read-write, and tmpfs on `/run`, `/run/lock` and `/tmp`, with Docker's
-default capabilities, seccomp and AppArmor profiles and no host devices.
+Molecule's docker driver boots the images under the same contract, never
+`privileged` ([SPEC 7.2](../SPEC.md)).
 
 ```yaml
 platforms:
@@ -66,10 +66,7 @@ platforms:
 ```
 
 `command: /sbin/init` stays: the driver replaces the image's command
-otherwise. Every mount is needed: without the tmpfs `/run/lock`, debian12
-and ubuntu2404 exit at boot and debian13 comes up `degraded`. The bind
-mount exposes the Docker host's whole cgroup tree, writable: run the form
-only on trusted machines and ephemeral CI runners. Pin the image by dated
+otherwise. Every mount is needed, as for `docker run`. Pin the image by dated
 tag and index digest (see [Pinning](#pinning)); the digests are in each
 release's notes.
 

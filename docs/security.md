@@ -14,26 +14,22 @@ enables by hand.
 | The publish path | Someone other than the pipeline publishes under the project's name | Only `release.yml` holds package write scope; the registry login happens only after the image has been scanned and booted, immediately before the push, and is logged out right after the config-digest assertion (the job token itself exists for the whole job: see the accepted exposures); the pushed image is asserted to be the scanned one by config digest; the signature identity names that workflow; no long-lived registry credential | `permissions:` blocks of `release.yml`; the composite action; [verify a release](how_to/verify_a_release.md) |
 | The repository | A secret or a credential enters the tree | The only credential is the job-scoped `GITHUB_TOKEN`; gitleaks and private-key detection over tree and history; ignore rules refuse files named like secrets | `.pre-commit-config.yaml`; `lint.yml` |
 | The default branch | A change merges without the gate | Branch ruleset, a pull request for every change and the required checks (see below) | The forge module in HQ, applied by the owner |
-| The consumer's host | The run contract gives the container more than it needs | The documented contract adds one capability and lifts AppArmor, nothing else; the Molecule form adds no capability and is never privileged | [The run contract exposure](#the-run-contract-exposure) |
+| The consumer's host | The run contract gives the container more than it needs | The run contract adds no capability, keeps Docker's default seccomp and AppArmor profiles and is never privileged; Molecule boots under the same contract | [The run contract exposure](#the-run-contract-exposure) |
 
 ## The run contract exposure
 
-The documented contract is `--cgroupns=host`, the cgroup mount read-write,
-`--cap-add SYS_ADMIN` and `--security-opt apparmor=unconfined`
-([SPEC 7.1](SPEC.md), [decision 0002](../_decisions/0002_reduced_run_contract.md)).
+The run contract is `--cgroupns=host`, the cgroup mount read-write and
+tmpfs on `/run`, `/run/lock` and `/tmp`; Molecule boots the images under
+the same contract ([SPEC 7](SPEC.md),
+[decision 0002](../_decisions/0002_reduced_run_contract.md)).
 
 | Setting | What the container can do |
 | --- | --- |
-| Host cgroup namespace and `/sys/fs/cgroup` read-write | Read and write the host's cgroup hierarchy: see every cgroup, move processes between them, change limits |
-| `SYS_ADMIN` | The one added capability: mount, namespace and cgroup operations that Docker's default set withholds |
-| `apparmor=unconfined` | No AppArmor confinement: the mount, file and signal rules of Docker's default profile no longer apply; what the capability set allows is allowed. A host without AppArmor ignores the option |
-| Still in force | Default seccomp profile; no host devices |
+| Host cgroup namespace and `/sys/fs/cgroup` read-write | Read and write the Docker host's whole cgroup hierarchy: see every cgroup, move processes between them, change limits |
+| tmpfs `/run`, `/run/lock`, `/tmp` | Nothing beyond its own memory-backed filesystems; Docker mounts them so systemd needs no `mount` of its own |
+| Still in force | Docker's default capabilities, seccomp and AppArmor profiles; no host devices |
 
-The Molecule form ([SPEC 7.2](SPEC.md)) holds less: the same host cgroup
-namespace and read-write cgroup tree, so it too can write the Docker
-host's whole cgroup hierarchy, but Docker's default capabilities, seccomp
-and AppArmor profiles, tmpfs on `/run`, `/run/lock` and `/tmp`, and no
-host devices. `--privileged` is never documented.
+`--privileged` is never documented.
 
 The images run as root and carry `sudo`. They are for trusted development
 machines and CI runners, never a shared or production host.
@@ -50,9 +46,9 @@ machines and CI runners, never a shared or production host.
   vulnerabilities indefinitely is the worse exposure. Mirror an image to
   keep it ([tags](reference/tags.md)).
 - The smoke suite boots the fresh image, upstream content included, on the
-  runner that then pushes it, under both forms. Nothing boots privileged,
-  but the documented contract holds `SYS_ADMIN` without an AppArmor
-  profile and both forms write the runner's cgroup tree. The runner
+  runner that then pushes it, under the run contract. Nothing boots
+  privileged and no capability is added, but the container writes the
+  runner's cgroup tree. The runner
   process holds the job's `GITHUB_TOKEN` with `packages: write` for the
   whole job, whether or not a registry login has happened. The login placement keeps the credential out
   of the Docker configuration a container would read first; it does not

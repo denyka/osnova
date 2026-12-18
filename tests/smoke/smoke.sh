@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # The run contract (SPEC 7.4): the image boots to `running` under the
-# documented contract and under the Molecule form; python3 and sudo
-# work as root; the family package manager installs a service systemd then
-# runs; PID 1 is systemd; the machine id is fresh and differs per container;
-# no pebble, full curl or ubuntu user. The same list is asserted under both
-# contracts. Outside make test (SPEC 11): make smoke, ci.yml and release.yml
+# contract of SPEC 7.1; python3 and sudo work as root; the family package
+# manager installs a service systemd then runs; PID 1 is systemd; the
+# machine id is fresh and a second container's differs; no pebble, full
+# curl or ubuntu user. Outside make test (SPEC 11): make smoke, ci.yml and release.yml
 # run it on an image; without one, or while Docker does not answer, it
 # fails. Also boots under Podman when it is present.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/harness.sh"
@@ -126,16 +125,19 @@ assert_contract() {
     if docker exec "${1}" id ubuntu >/dev/null 2>&1; then t_fail "${2}: ubuntu user present"; else t_ok "${2}: no ubuntu user"; fi
 }
 
-# 1. the documented contract (SPEC 7.1)
-if boot "documented contract" --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --cap-add SYS_ADMIN --security-opt apparmor=unconfined; then
-    assert_contract "${c}" "documented contract"
+# the run contract (SPEC 7.1): no privileged, no added capability, Docker's default profiles
+contract=(--cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock --tmpfs /tmp)
+
+# 1. the whole list on one container
+if boot "contract" "${contract[@]}"; then
+    assert_contract "${c}" "contract"
 fi
 
-# 2. the Molecule form (HQ decision 0018): no privileged, default capabilities; the same assertions
-if boot "Molecule form" --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock --tmpfs /tmp; then
-    assert_contract "${c}" "Molecule form"
+# 2. a second container under the same contract: its machine id differs from the first's
+if boot "second container" "${contract[@]}"; then
+    machine_ids+=("$(docker exec "${c}" cat /etc/machine-id 2>/dev/null || true)")
 fi
-if [[ "${#machine_ids[@]}" -eq 2 && -n "${machine_ids[0]}" && "${machine_ids[0]}" != "${machine_ids[1]}" ]]; then
+if [[ "${#machine_ids[@]}" -eq 2 && "${machine_ids[0]}" =~ ^[0-9a-f]{32}$ && "${machine_ids[1]}" =~ ^[0-9a-f]{32}$ && "${machine_ids[0]}" != "${machine_ids[1]}" ]]; then
     t_ok "the two containers hold different machine ids"
 else
     t_fail "the two containers do not hold two different machine ids"
