@@ -117,22 +117,16 @@ its final stage and the Trivy exemption scoped to it (section 7).
 | The publish path | Someone other than the pipeline publishes under the project's name | Only the release workflow holds package write scope; the registry login happens only after the image has been scanned and booted, immediately before the push, and is logged out after it (the job token itself exists for the whole job: section 4.2); the cosign identity names that workflow, so a consumer's `cosign verify` refuses anything else; the pushed image is asserted to be the scanned one by config digest; no long-lived registry credential exists |
 | The repository | A secret or a credential enters the tree | No secret exists in this repository: the only credential is the job-scoped `GITHUB_TOKEN`; gitleaks and private-key detection in pre-commit and CI over tree and history; the ignore rules refuse files named like secrets |
 | The default branch | A change merges without the gate | Ruleset from the forge: linear history, signed commits, no force push, no deletion; a pull request required for every change and the lint and image gates required on it, all from the forge module |
-| The consumer's host | The run contract gives the container more than it needs | The documented contract adds one capability and lifts AppArmor, nothing else (section 7.1); the Molecule form adds no capability and is never privileged (section 7.2); the exposure of each is stated in `docs/security.md`, not hidden |
+| The consumer's host | The run contract gives the container more than it needs | The run contract adds no capability, keeps Docker's default seccomp and AppArmor profiles and is never privileged (section 7.1); its exposure is stated in `docs/security.md`, not hidden |
 
 ### 4.2 Accepted exposures
 
-- The reduced run contract shares the host cgroup namespace and mounts the
-  cgroup tree read-write. A process in the container can read and write
-  the host's cgroup hierarchy. It cannot reach host devices, keeps the
-  default seccomp profile, runs without an AppArmor profile and holds one
-  added capability. This is far less than `--privileged` and still not
-  isolation; the images are for trusted development machines and CI
-  runners.
-- The Molecule form shares the host cgroup namespace and mounts the cgroup
-  tree read-write too, so it exposes the Docker host's whole cgroup tree,
-  writable. It keeps Docker's default capabilities, seccomp and AppArmor
-  profiles and reaches no host device; it runs only on trusted machines
-  and ephemeral CI runners.
+- The run contract shares the host cgroup namespace and mounts the cgroup
+  tree read-write, so a process in the container can read and write the
+  Docker host's whole cgroup hierarchy. It keeps Docker's default
+  capabilities, seccomp and AppArmor profiles and reaches no host device.
+  This is far less than `--privileged` and still not isolation; the
+  images are for trusted development machines and ephemeral CI runners.
 - The images run as root and carry `sudo` for tooling that expects it.
   Root does not need a password for `sudo`, which is stock behaviour, not
   a change this project makes.
@@ -149,10 +143,9 @@ its final stage and the Trivy exemption scoped to it (section 7).
   repository, which is the owner and the pipeline. The repository has no
   other collaborators; adding one changes section 4.1 first.
 - The smoke suite boots the freshly built image, upstream content
-  included, on the runner that then pushes it, under both forms of
-  section 7. Nothing boots privileged, but the documented contract holds
-  `SYS_ADMIN` without an AppArmor profile, and both forms write the
-  runner's cgroup tree. The runner process holds the job's `GITHUB_TOKEN`
+  included, on the runner that then pushes it, under the run contract of
+  section 7. Nothing boots privileged and no capability is added, but the
+  container writes the runner's cgroup tree. The runner process holds the job's `GITHUB_TOKEN`
   with `packages: write` for the whole job, whether or not a registry
   login has happened. The login placement of section 8.3 step 5 keeps the
   credential out of the Docker configuration a container would read
@@ -370,46 +363,38 @@ it as one list.
 
 ## 7. Run contract
 
-### 7.1 The documented contract
+### 7.1 The contract
 
 ```bash
 docker run -d --name box \
-  --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --cap-add SYS_ADMIN \
-  --security-opt apparmor=unconfined \
+  --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+  --tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
   ghcr.io/denyka/osnova/debian13:latest
 ```
 
-The image's command is `/sbin/init`, so no command is given. Under this
-contract systemd mounts its own `/run`: the host cgroup namespace and the
-read-write cgroup mount let it manage its hierarchy, `SYS_ADMIN` lets it
-mount, and `apparmor=unconfined` lifts Docker's default AppArmor profile,
-which denies every `mount` whatever the capability set; with that mount
-refused PID 1 exits. A host without AppArmor accepts the option and
-ignores it; a Debian or Ubuntu host, the gate's runners included, needs
-it (decision 0002). A private cgroup namespace does not boot on the
-gate's runners, and the `writable-cgroups` security option proposed for
-Docker is refused by Docker 29.8 (decision 0002). A cgroup v1 host is not
-supported. The gate runs on Ubuntu runners, which carry AppArmor, so
-every pull request proves the contract on an AppArmor host.
-
-The contract is not the least that boots: the Molecule form of 7.2 adds
-no capability and keeps the AppArmor profile, because Docker mounts the
-filesystems systemd would otherwise mount itself. It stays the
-documented contract until a change to this section replaces it.
-
-### 7.2 The Molecule form
-
-Molecule's docker driver boots the images without `privileged` (HQ
-decision 0018): the host's cgroup namespace (`cgroupns_mode: host`),
-`/sys/fs/cgroup` bind-mounted read-write, and tmpfs `/run`, `/run/lock`
-and `/tmp`, with Docker's default capabilities, seccomp and AppArmor
-profiles and no host devices. In `docker run` terms:
-`--cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run
---tmpfs /run/lock --tmpfs /tmp`. Each mount is required: without the
-`/run/lock` tmpfs some images exit at boot and others are `degraded`
-(decision 0002). The how-to gives the platform block verbatim, with the
-image pinned by dated tag and index digest. `privileged` is never
+The image's command is `/sbin/init`, so no command is given. The host
+cgroup namespace and the read-write cgroup mount let systemd manage its
+hierarchy; Docker mounts the tmpfs `/run`, `/run/lock` and `/tmp`, so
+systemd mounts nothing that Docker's default AppArmor profile, which
+denies every `mount`, would refuse. Docker's default capabilities,
+seccomp and AppArmor profiles stay; no capability is added and nothing
+is unconfined. Each mount is required: without the `/run/lock` tmpfs
+some images exit at boot and others are `degraded` (decision 0002). A
+private cgroup namespace does not boot on the gate's runners, and the
+`writable-cgroups` security option proposed for Docker is refused by
+Docker 29.8 (decision 0002). A cgroup v1 host is not supported. The gate
+runs on Ubuntu runners, which carry AppArmor, so every pull request
+proves the contract on an AppArmor host. `--privileged` is never
 documented. Nothing in the images depends on the form.
+
+### 7.2 Molecule
+
+Molecule's docker driver boots the images under the contract of 7.1,
+never `privileged` (HQ decision 0018): `cgroupns_mode: host`,
+`/sys/fs/cgroup` bind-mounted read-write and the three tmpfs mounts,
+with `command: /sbin/init`, which the driver would otherwise replace.
+The how-to gives the platform block verbatim, with the image pinned by
+dated tag and index digest.
 
 ### 7.3 Podman
 
@@ -419,9 +404,8 @@ Podman when it is present.
 
 ### 7.4 What the smoke suite proves
 
-`tests/smoke/smoke.sh` boots the image under the documented contract and, on
-the same image, under the Molecule form, and asserts the same list
-on each:
+`tests/smoke/smoke.sh` boots the image under the contract of 7.1 and
+asserts:
 
 1. `systemctl is-system-running` reaches `running` within sixty seconds.
    `degraded` fails: the masked set exists so that a clean image is
@@ -431,8 +415,9 @@ on each:
    `cron` on `deb`), `systemctl enable --now` starts it, and it reports
    `enabled` and `active`.
 4. PID 1 is systemd and `/sbin/init` resolves to it.
-5. `/etc/machine-id` holds a fresh 32-hex id, and the two containers of
-   the run hold different ones.
+5. `/etc/machine-id` holds a fresh 32-hex id, and a second container of
+   the same image, booted under the same contract to `running`, holds a
+   different one.
 6. No `pebble` binary, no full curl (section 6.2), no `ubuntu` user.
 7. `dnf --version` succeeds on `el`; on `deb` the system bus answers
    `busctl` and `hostnamectl` (section 6.2).
@@ -774,7 +759,7 @@ rest of the ruleset.
 | --- | --- | --- |
 | `lint.yml` | HQ template, verbatim | every pre-commit hook including hadolint and zizmor, gitleaks over tree and history |
 | `shell.yml` | HQ template, verbatim | the suites of `make test` |
-| `ci.yml` | this repository | one job per architecture, native: resolve, build, Trivy gate, smoke suite under both contracts for every image; nothing pushed |
+| `ci.yml` | this repository | one job per architecture, native: resolve, build, Trivy gate, smoke suite under the run contract for every image; nothing pushed |
 
 `watch.yml` and `release.yml` never run on a pull request. HQ's
 `docker.yml` template is not carried: it would rebuild every image
@@ -895,7 +880,7 @@ Binding; each is enforced by the named check on every commit or every run.
 | Two majors per distribution | `tests/matrix.sh` |
 | Both Dockerfiles follow section 6.3 and mask the same set | `tests/dockerfiles.sh` |
 | No secret, key or credential in the tree or its history | gitleaks and `detect-private-key` in pre-commit and CI |
-| A clean image boots `running` under both contracts on both architectures, with a fresh machine id | `tests/smoke/smoke.sh` in `ci.yml` and `release.yml` |
+| A clean image boots `running` under the run contract on both architectures, with a fresh machine id | `tests/smoke/smoke.sh` in `ci.yml` and `release.yml` |
 | Nothing publishes with a fixable HIGH or CRITICAL vulnerability | the Trivy step before any push |
 | No registry login exists before the image is scanned and booted | `tests/workflows.sh`: no login step in the build job; the composite logs in after the boot, in publish mode only |
 | The pushed image is the scanned image | the config digest assertion in the composite action |

@@ -1,4 +1,4 @@
-# 0002. The reduced run contract and the Molecule form
+# 0002. The reduced run contract
 
 - Status: Accepted (2026-10-19), revised 2026-12-18
 - SPEC: §4.2, §7
@@ -29,9 +29,8 @@ systemd 252 and 255 exit when they cannot mount `/run/lock`, which needs `CAP_SY
 
 ## Decision
 
-- The documented contract is `--cgroupns=host`, the read-write cgroup mount, `--cap-add SYS_ADMIN` and `--security-opt apparmor=unconfined` ([SPEC 7.1](../docs/SPEC.md)). `apparmor=unconfined` lifts the profile and nothing else; a host without AppArmor ignores it.
-- Molecule boots the images in the Molecule form ([SPEC 7.2](../docs/SPEC.md)): the host's cgroup namespace, the cgroup tree read-write, tmpfs `/run`, `/run/lock` and `/tmp`, never `privileged`.
-- The smoke suite boots both on every pull request and every release build, on both architectures.
+- The run contract is HQ's Molecule form: `--cgroupns=host`, the read-write cgroup mount and tmpfs `/run`, `/run/lock` and `/tmp`, with Docker's default capabilities, seccomp and AppArmor profiles ([SPEC 7.1](../docs/SPEC.md)). It is the one documented form, for `docker run` and for Molecule ([SPEC 7.2](../docs/SPEC.md)); `privileged` is never documented.
+- The smoke suite boots it on every pull request and every release build, on both architectures, and boots a second container under it to compare machine ids.
 
 ## Rejected or failed
 
@@ -42,10 +41,11 @@ systemd 252 and 255 exit when they cannot mount `/run/lock`, which needs `CAP_SY
 - `--tmpfs /run` alone instead of `apparmor=unconfined` (2026-10-21): `degraded` on GitHub's runners.
 - A project AppArmor profile (2026-10-21): it would have to be installed on every host first.
 - `--privileged` as the Molecule compatibility form (2026-10-19 to 2026-12-18): every capability and host device and no seccomp, for a driver that boots without it, and a privileged boot on the runner that then publishes. Replaced by the Molecule form.
+- `--cap-add SYS_ADMIN` with `--security-opt apparmor=unconfined` as the documented contract (2026-10-21 to 2026-12-18): it booted, but added a capability and lifted the AppArmor profile so that systemd could mount `/run` itself; with Docker mounting the three tmpfs filesystems neither is needed, as the 2026-12-18 measurements show. Replaced by the Molecule form.
 
 ## Consequences
 
-- Neither form is isolation; [security](../docs/security.md) states each exposure. Both write the host's cgroup tree.
+- The contract is not isolation: the container writes the host's whole cgroup tree. [Security](../docs/security.md) states the exposure.
 - The contract is stated for cgroup v2 hosts.
-- The documented contract is no longer the least that boots: the Molecule form holds fewer privileges. Making it the one documented contract is a separate SPEC change.
-- The Molecule platform block is in [use the images](../docs/how_to/use_the_images.md), pinned by dated tag and digest.
+- `docker run` takes three `--tmpfs` flags; the earlier flags still boot the images but are no longer documented or tested.
+- The `docker run` command and the Molecule platform block are in [use the images](../docs/how_to/use_the_images.md), the block pinned by dated tag and digest.

@@ -12,12 +12,12 @@ Run:
 
 ```bash
 docker run -d --name box \
-  --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --cap-add SYS_ADMIN \
-  --security-opt apparmor=unconfined \
+  --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+  --tmpfs /run --tmpfs /run/lock --tmpfs /tmp \
   ghcr.io/denyka/osnova/debian13:latest
 ```
 
-systemd needs the host cgroup namespace, the cgroup tree writable, one added capability and Docker's default AppArmor profile lifted on the hosts that carry one; these are the least that boot it. The images are for trusted development machines and CI runners, never a shared or production host.
+systemd needs the host cgroup namespace, the cgroup tree writable and tmpfs on `/run`, `/run/lock` and `/tmp`; no capability is added and Docker's default seccomp and AppArmor profiles stay. Molecule boots the images the same way, never `privileged`. The images are for trusted development machines and CI runners, never a shared or production host.
 
 Verify:
 

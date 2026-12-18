@@ -21,6 +21,7 @@ the versioning scheme is the one `docs/SPEC.md` states.
 ### Security
 
 - Molecule boots the images without `privileged`: the host's cgroup namespace, the cgroup tree read-write and tmpfs `/run`, `/run/lock`, `/tmp` (HQ decision 0018). The smoke suite boots that form instead of `--privileged`, so no privileged container runs on the publishing runner; it reaches `running` on all six images and both architectures on GitHub's runners.
+- The run contract is that same form: it adds no capability and keeps Docker's default AppArmor profile, with `--tmpfs /run --tmpfs /run/lock --tmpfs /tmp` in place of `--cap-add SYS_ADMIN --security-opt apparmor=unconfined`. The earlier flags still boot the images but are no longer documented or tested. The smoke suite boots the one contract, and a second container under it to compare machine ids.
 
 ## [2026.12.03] - 2026-12-03
 

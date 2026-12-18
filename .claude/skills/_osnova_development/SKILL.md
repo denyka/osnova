@@ -25,9 +25,8 @@ A SPEC change is a diff the owner approves first.
 2. Make the change.
 3. An image change is proven on this host: `make build`, then
    `make smoke IMAGE=ghcr.io/denyka/osnova/<name>:latest`, which boots the
-   documented contract and the Molecule form. Docker Desktop has no
-   AppArmor; the pull request's `ci.yml` proves both forms on an AppArmor
-   host (SPEC 7.1).
+   run contract. Docker Desktop has no AppArmor; the pull request's
+   `ci.yml` proves the contract on an AppArmor host (SPEC 7.1).
 4. `make lint`, then `make test`, each run bare.
 5. Run the four HQ checks from HQ's `.claude/tools/`:
    - `check_templates.sh .` reports four `declared:` lines, the SPEC 14
