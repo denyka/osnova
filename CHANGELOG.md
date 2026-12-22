@@ -17,10 +17,11 @@ the versioning scheme is the one `docs/SPEC.md` states.
 - The decision records move from `docs/adr/` to `_decisions/` with an index (HQ SPEC 14), which `CLAUDE.md` points to; the SPEC's Status row names its latest approval only.
 - Aligned with HQ v2027.01: the `tests` hook runs at push, so `make lint` and CI no longer skip it; Node 26.14.0 and setup-node v7.2.0 in the lint workflow; the `.claude` ignore rules add more key and credential files and Terraform state; names take `_` (`make install_hooks`, `make test_shell`, the `no_ai_attribution` hook, the decision record files); the lint workflow scans for secrets before running the hooks; yamllint takes ansible-lint's rules; HQ's hadolint configuration replaces osnova's stricter one and the inline package-rule ignores; the SPEC carries no version or visibility row; the Claude settings no longer allow-list the gate, which runs bare.
 - Docs: pinning by dated tag and index digest is documented; the pipeline and Makefile references match the five workflows and `make help`; the required lint check is named `lint`; the decision records take HQ's record shape.
+- Docs: HQ's decision records are cited by the numbers HQ regrouped them under (HQ decision 0016 for the Molecule form).
 
 ### Security
 
-- Molecule boots the images without `privileged`: the host's cgroup namespace, the cgroup tree read-write and tmpfs `/run`, `/run/lock`, `/tmp` (HQ decision 0018). The smoke suite boots that form instead of `--privileged`, so no privileged container runs on the publishing runner; it reaches `running` on all six images and both architectures on GitHub's runners.
+- Molecule boots the images without `privileged`: the host's cgroup namespace, the cgroup tree read-write and tmpfs `/run`, `/run/lock`, `/tmp` (HQ decision 0016). The smoke suite boots that form instead of `--privileged`, so no privileged container runs on the publishing runner; it reaches `running` on all six images and both architectures on GitHub's runners.
 - The run contract is that same form: it adds no capability and keeps Docker's default AppArmor profile, with `--tmpfs /run --tmpfs /run/lock --tmpfs /tmp` in place of `--cap-add SYS_ADMIN --security-opt apparmor=unconfined`. The earlier flags still boot the images but are no longer documented or tested. The smoke suite boots the one contract, and a second container under it to compare machine ids.
 
 ## [2026.12.03] - 2026-12-03

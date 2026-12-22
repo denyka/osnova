@@ -18,7 +18,7 @@ On 2026-10-20 Docker's proposed `--security-opt writable-cgroups=true`, which wo
 
 On 2026-10-21 the first gate run on GitHub's Ubuntu runners did not boot the contract: PID 1 exited before the first unit. Docker's default AppArmor profile denies every `mount`, whatever the capability set, and systemd mounts a tmpfs on `/run` at boot; refusing `mount` through a seccomp profile reproduced the exit locally. With `/run` alone pre-mounted by Docker, systemd started but `systemd-sysusers` and `systemd-tmpfiles-setup` failed their own mount sandboxing and the system was `degraded`. A profile of the project's own would have to be installed on every host before the first run.
 
-On 2026-12-18 HQ's Molecule form (HQ decision 0018) was measured on the six images:
+On 2026-12-18 HQ's Molecule form (HQ decision 0016) was measured on the six images:
 
 | Form | Docker Desktop, arm64, no AppArmor | GitHub `ubuntu-24.04` and `ubuntu-24.04-arm`, AppArmor on |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ systemd 252 and 255 exit when they cannot mount `/run/lock`, which needs `CAP_SY
 
 ## Rejected or failed
 
-- Private cgroup namespace (2026-10-19): the container exits at once on the spike host; on GitHub's runners it cannot create `/init.scope` (HQ decision 0018).
+- Private cgroup namespace (2026-10-19): the container exits at once on the spike host; on GitHub's runners it cannot create `/init.scope` (HQ decision 0016).
 - Host namespace without a capability or tmpfs mounts (2026-10-19): Debian boots `degraded`, which the smoke suite treats as a failure.
 - `--privileged` as the documented form (2026-10-19): roughly host root for a need that one capability meets.
 - `--security-opt writable-cgroups=true` (2026-10-20): refused by Docker 29.8.2; re-tried when a Docker release documents it.

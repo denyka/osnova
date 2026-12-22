@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | APPROVED by owner, 2026-12-18 |
+| Status | APPROVED by owner, 2026-12-22 |
 | Owner | Denys Neichev |
 | Scope | The whole `osnova` repository, the images it publishes and the pipeline that publishes them |
 | Types | docker, shell |
@@ -390,7 +390,7 @@ documented. Nothing in the images depends on the form.
 ### 7.2 Molecule
 
 Molecule's docker driver boots the images under the contract of 7.1,
-never `privileged` (HQ decision 0018): `cgroupns_mode: host`,
+never `privileged` (HQ decision 0016): `cgroupns_mode: host`,
 `/sys/fs/cgroup` bind-mounted read-write and the three tmpfs mounts,
 with `command: /sbin/init`, which the driver would otherwise replace.
 The how-to gives the platform block verbatim, with the image pinned by
