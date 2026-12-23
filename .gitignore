@@ -3,6 +3,8 @@
 .dev/
 .tmp/
 .superpowers
+# Claude Code's runtime state, left in each directory it writes in
+**/.claude/.cc-writes/
 # hq:end
 # hq:begin _setup_hygiene/gitignore_noise.fragment
 # OS noise

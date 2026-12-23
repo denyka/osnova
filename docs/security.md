@@ -14,19 +14,21 @@ enables by hand.
 | The publish path | Someone other than the pipeline publishes under the project's name | Only `release.yml` holds package write scope; the registry login happens only after the image has been scanned and booted, immediately before the push, and is logged out right after the config-digest assertion (the job token itself exists for the whole job: see the accepted exposures); the pushed image is asserted to be the scanned one by config digest; the signature identity names that workflow; no long-lived registry credential | `permissions:` blocks of `release.yml`; the composite action; [verify a release](how_to/verify_a_release.md) |
 | The repository | A secret or a credential enters the tree | The only credential is the job-scoped `GITHUB_TOKEN`; gitleaks and private-key detection over tree and history; ignore rules refuse files named like secrets | `.pre-commit-config.yaml`; `lint.yml` |
 | The default branch | A change merges without the gate | Branch ruleset, a pull request for every change and the required checks (see below) | The forge module in HQ, applied by the owner |
-| The consumer's host | The run contract gives the container more than it needs | The run contract adds no capability, keeps Docker's default seccomp and AppArmor profiles and is never privileged; Molecule boots under the same contract | [The run contract exposure](#the-run-contract-exposure) |
+| The consumer's host | The run contract gives the container more than it needs | The run contract adds no capability, keeps Docker's default seccomp and AppArmor profiles and is never privileged; Molecule's form adds `NET_ADMIN` alone, never on the host network | [The run contract exposure](#the-run-contract-exposure) |
 
 ## The run contract exposure
 
 The run contract is `--cgroupns=host`, the cgroup mount read-write and
 tmpfs on `/run`, `/run/lock` and `/tmp`; Molecule boots the images under
-the same contract ([SPEC 7](SPEC.md),
-[decision 0002](../_decisions/0002_reduced_run_contract.md)).
+the same contract plus `CAP_NET_ADMIN` ([SPEC 7](SPEC.md),
+[decision 0002](../_decisions/0002_reduced_run_contract.md), HQ decision
+0016).
 
 | Setting | What the container can do |
 | --- | --- |
 | Host cgroup namespace and `/sys/fs/cgroup` read-write | Read and write the Docker host's whole cgroup hierarchy: see every cgroup, move processes between them, change limits |
 | tmpfs `/run`, `/run/lock`, `/tmp` | Nothing beyond its own memory-backed filesystems; Docker mounts them so systemd needs no `mount` of its own |
+| `NET_ADMIN`, Molecule only, on Docker's bridge | Change its own interfaces, routes and netfilter tables; the Docker host's network namespace stays out of reach, and `network_mode: host` is never documented |
 | Still in force | Docker's default capabilities, seccomp and AppArmor profiles; no host devices |
 
 `--privileged` is never documented.
@@ -46,9 +48,10 @@ machines and CI runners, never a shared or production host.
   vulnerabilities indefinitely is the worse exposure. Mirror an image to
   keep it ([tags](reference/tags.md)).
 - The smoke suite boots the fresh image, upstream content included, on the
-  runner that then pushes it, under the run contract. Nothing boots
-  privileged and no capability is added, but the container writes the
-  runner's cgroup tree. The runner
+  runner that then pushes it, under the run contract and Molecule's form.
+  Nothing boots privileged and no capability but the Molecule form's
+  `NET_ADMIN` is added, never on the host network, but the container
+  writes the runner's cgroup tree. The runner
   process holds the job's `GITHUB_TOKEN` with `packages: write` for the
   whole job, whether or not a registry login has happened. The login placement keeps the credential out
   of the Docker configuration a container would read first; it does not

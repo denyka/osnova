@@ -113,7 +113,7 @@ t_assert_eq "    runs-on: ubuntu-24.04" "$(grep -E '^ +runs-on:' .github/workflo
 # HQ's hook tools: the lint workflow runs .github/hook_tools.sh, which installs hadolint checked against
 # the sha256 recorded beside its version
 job_has .github/workflows/lint.yml hooks 'bash \.github/hook_tools\.sh'
-t_assert_grep '^    printf .%s  %s\\n. [0-9a-f]{64} hadolint \| sha256sum --check --strict$' .github/hook_tools.sh
+t_assert_grep '^ +printf .%s  %s\\n. [0-9a-f]{64} hadolint \| sha256sum --check --strict &&$' .github/hook_tools.sh
 t_assert_eq "contents: read" "$(top "${ci}")" "ci: contents: read"
 t_assert_eq "contents: read" "$(top "${rel}")" "release: contents: read at the top"
 t_assert_eq "contents: read" "$(top "${w}")" "watch: contents: read at the top"

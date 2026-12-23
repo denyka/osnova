@@ -8,11 +8,12 @@
 MAKEFLAGS += --no-builtin-rules
 .SUFFIXES:
 
-# A type's block adds its recipes to TEST_TARGETS and FORMAT_TARGETS; they are
-# read after every block is, hence the second expansion.
+# A type's block adds its recipes to TEST_TARGETS and FORMAT_TARGETS, a
+# repository a refusal to CLEAN_TARGETS; they are read after every block is,
+# hence the second expansion.
 .SECONDEXPANSION:
 PRE_COMMIT_BIN ?= pre-commit
-.PHONY: help install_hooks lint format test
+.PHONY: help install_hooks lint format test clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "; printf "\nosnova — make targets\n"} \
@@ -34,6 +35,10 @@ format: $$(FORMAT_TARGETS) ## Auto-fix whitespace, end-of-file and the types' fo
 	-@$(PRE_COMMIT_BIN) run end-of-file-fixer --all-files
 
 test: $$(TEST_TARGETS) ## Run the tests of every type the repository declares
+
+clean: $$(CLEAN_TARGETS) ## Remove throwaway scratch and editor leftovers
+	@rm -rf .tmp/ ./*.bak ./*.orig
+	@echo "Cleaned: .tmp/ *.bak *.orig"
 # hq:end
 
 # hq:begin _std_shell/makefile_shell.fragment
@@ -44,11 +49,7 @@ test_shell:
 	@bash tests/run.sh
 # hq:end
 
-.PHONY: clean build smoke scan digests
-
-clean: ## Remove throwaway scratch and editor leftovers
-	@rm -rf .tmp/ ./*.bak ./*.orig
-	@echo "Cleaned: .tmp/ *.bak *.orig"
+.PHONY: build smoke scan digests
 
 ##@ Images
 

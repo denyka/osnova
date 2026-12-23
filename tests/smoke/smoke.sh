@@ -3,7 +3,8 @@
 # contract of SPEC 7.1; python3 and sudo work as root; the family package
 # manager installs a service systemd then runs; PID 1 is systemd; the
 # machine id is fresh and a second container's differs; no pebble, full
-# curl or ubuntu user. Outside make test (SPEC 11): make smoke, ci.yml and release.yml
+# curl or ubuntu user; a third container boots to `running` under the
+# Molecule form of SPEC 7.2 (the contract plus NET_ADMIN). Outside make test (SPEC 11): make smoke, ci.yml and release.yml
 # run it on an image; without one, or while Docker does not answer, it
 # fails. Also boots under Podman when it is present.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/harness.sh"
@@ -143,7 +144,11 @@ else
     t_fail "the two containers do not hold two different machine ids"
 fi
 
-# 3. Podman when present (SPEC 7.3): no flags
+# 3. the Molecule form (SPEC 7.2, 7.4 item 8): the contract plus NET_ADMIN, no other capability, the
+# default bridge network; units gated on CAP_NET_ADMIN stop skipping, so `degraded` fails here as well
+boot "molecule form" "${contract[@]}" --cap-add NET_ADMIN || true
+
+# 4. Podman when present (SPEC 7.3): no flags
 if ! command -v podman >/dev/null 2>&1 || ! podman info >/dev/null 2>&1; then
     t_ok "podman not present: skipped"
 elif ! podman image exists "${image}" >/dev/null 2>&1; then
