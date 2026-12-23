@@ -117,7 +117,7 @@ its final stage and the Trivy exemption scoped to it (section 7).
 | The publish path | Someone other than the pipeline publishes under the project's name | Only the release workflow holds package write scope; the registry login happens only after the image has been scanned and booted, immediately before the push, and is logged out after it (the job token itself exists for the whole job: section 4.2); the cosign identity names that workflow, so a consumer's `cosign verify` refuses anything else; the pushed image is asserted to be the scanned one by config digest; no long-lived registry credential exists |
 | The repository | A secret or a credential enters the tree | No secret exists in this repository: the only credential is the job-scoped `GITHUB_TOKEN`; gitleaks and private-key detection in pre-commit and CI over tree and history; the ignore rules refuse files named like secrets |
 | The default branch | A change merges without the gate | Ruleset from the forge: linear history, signed commits, no force push, no deletion; a pull request required for every change and the lint and image gates required on it, all from the forge module |
-| The consumer's host | The run contract gives the container more than it needs | The run contract adds no capability, keeps Docker's default seccomp and AppArmor profiles and is never privileged (section 7.1); its exposure is stated in `docs/security.md`, not hidden |
+| The consumer's host | The run contract gives the container more than it needs | The run contract adds no capability, keeps Docker's default seccomp and AppArmor profiles and is never privileged (section 7.1); Molecule's form adds `NET_ADMIN` alone and never the host network (section 7.2); their exposure is stated in `docs/security.md`, not hidden |
 
 ### 4.2 Accepted exposures
 
@@ -127,6 +127,9 @@ its final stage and the Trivy exemption scoped to it (section 7).
   capabilities, seccomp and AppArmor profiles and reaches no host device.
   This is far less than `--privileged` and still not isolation; the
   images are for trusted development machines and ephemeral CI runners.
+  Molecule's form of section 7.2 adds `CAP_NET_ADMIN`: on Docker's bridge
+  it reaches the container's own interfaces, routes and netfilter tables,
+  never the Docker host's.
 - The images run as root and carry `sudo` for tooling that expects it.
   Root does not need a password for `sudo`, which is stock behaviour, not
   a change this project makes.
@@ -144,8 +147,10 @@ its final stage and the Trivy exemption scoped to it (section 7).
   other collaborators; adding one changes section 4.1 first.
 - The smoke suite boots the freshly built image, upstream content
   included, on the runner that then pushes it, under the run contract of
-  section 7. Nothing boots privileged and no capability is added, but the
-  container writes the runner's cgroup tree. The runner process holds the job's `GITHUB_TOKEN`
+  section 7.1 and the Molecule form of section 7.2. Nothing boots
+  privileged and no capability but the Molecule form's `NET_ADMIN` is
+  added, never on the host network, but the container writes the
+  runner's cgroup tree. The runner process holds the job's `GITHUB_TOKEN`
   with `packages: write` for the whole job, whether or not a registry
   login has happened. The login placement of section 8.3 step 5 keeps the
   credential out of the Docker configuration a container would read
@@ -389,12 +394,18 @@ documented. Nothing in the images depends on the form.
 
 ### 7.2 Molecule
 
-Molecule's docker driver boots the images under the contract of 7.1,
-never `privileged` (HQ decision 0016): `cgroupns_mode: host`,
-`/sys/fs/cgroup` bind-mounted read-write and the three tmpfs mounts,
-with `command: /sbin/init`, which the driver would otherwise replace.
-The how-to gives the platform block verbatim, with the image pinned by
-dated tag and index digest.
+Molecule's docker driver boots the images under the contract of 7.1
+with one addition, `CAP_NET_ADMIN`, never `privileged` and never on the
+host network (HQ decision 0016): `cgroupns_mode: host`, `/sys/fs/cgroup`
+bind-mounted read-write, the three tmpfs mounts and
+`capabilities: [NET_ADMIN]`, with `command: /sbin/init`, which the
+driver would otherwise replace. HQ's form adds the capability on every
+platform so that a role loading netfilter rules runs in any scenario; on
+Docker's bridge it reaches the container's own interfaces, routes and
+netfilter tables, never the Docker host's. No other capability is added.
+A platform is named `<distro>.molecule.test` (HQ decision 0016). The
+how-to gives the platform block as HQ's Molecule configuration carries
+it, with the image pinned by dated tag and index digest.
 
 ### 7.3 Podman
 
@@ -405,7 +416,7 @@ Podman when it is present.
 ### 7.4 What the smoke suite proves
 
 `tests/smoke/smoke.sh` boots the image under the contract of 7.1 and
-asserts:
+asserts (item 8 under the Molecule form of 7.2):
 
 1. `systemctl is-system-running` reaches `running` within sixty seconds.
    `degraded` fails: the masked set exists so that a clean image is
@@ -421,6 +432,9 @@ asserts:
 6. No `pebble` binary, no full curl (section 6.2), no `ubuntu` user.
 7. `dnf --version` succeeds on `el`; on `deb` the system bus answers
    `busctl` and `hostnamectl` (section 6.2).
+8. A third container of the same image, booted under the Molecule form
+   (the contract of 7.1 with `--cap-add NET_ADMIN`), reaches `running`
+   within sixty seconds; `degraded` fails, as in item 1.
 
 The suite runs the same way locally (`make smoke`), on every pull request
 and on every release build, on both architectures. When
@@ -880,7 +894,7 @@ Binding; each is enforced by the named check on every commit or every run.
 | Two majors per distribution | `tests/matrix.sh` |
 | Both Dockerfiles follow section 6.3 and mask the same set | `tests/dockerfiles.sh` |
 | No secret, key or credential in the tree or its history | gitleaks and `detect-private-key` in pre-commit and CI |
-| A clean image boots `running` under the run contract on both architectures, with a fresh machine id | `tests/smoke/smoke.sh` in `ci.yml` and `release.yml` |
+| A clean image boots `running` under the run contract and the Molecule form on both architectures, with a fresh machine id | `tests/smoke/smoke.sh` in `ci.yml` and `release.yml` |
 | Nothing publishes with a fixable HIGH or CRITICAL vulnerability | the Trivy step before any push |
 | No registry login exists before the image is scanned and booted | `tests/workflows.sh`: no login step in the build job; the composite logs in after the boot, in publish mode only |
 | The pushed image is the scanned image | the config digest assertion in the composite action |

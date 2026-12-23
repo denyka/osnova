@@ -24,11 +24,25 @@ The standards it is held to come from HQ; this file only points.
   implementation. Before proposing a change, read `_decisions/INDEX.md`:
   an approach a record lists as rejected or failed comes back only with
   what changed.
+- When Claude declines, rejects, amends or proposes something, it gives its
+  recommendation and the alternatives, each with its trade-off; the owner
+  chooses, and Claude acts on that choice.
 - Never bypass pre-commit or commit signing; a red hook is fixed, not skipped.
+- The gate runs bare and alone: `make lint`, `make test`,
+  `bash tests/<suite>.sh`, `git commit -F <file>`, and so do `git switch`,
+  `git checkout`, `git stash`, `git merge` and `git rebase`. A pipe, a
+  redirect, a chain or a `cd` in front keeps it inside the sandbox, where it
+  fails.
 - Local changes and local commits only. Push, pull request, tag and release
   are the owner's actions.
+- Commits, tags, pull requests and release notes carry no AI attribution:
+  no `Co-Authored-By` trailer, no generated-by line.
 - Images are built, scanned and booted locally; nothing is ever published from a developer machine. The release workflow alone pushes, tags and signs.
-- Secrets never enter the repository, a log or a command argument.
+- Secrets never enter the repository, a log or a command argument. Class S
+  paths (keys, keyrings, tokens, `.env` files, `settings.local.json`,
+  Terraform state and variables) are never read, printed or copied.
+- No memory: nothing is written to auto memory or to a memory file. Durable
+  knowledge goes to the SPEC, a decision record, `docs/` or a skill.
 - `CHANGELOG.md` gains an `[Unreleased]` line for every user-visible change.
 
 ## Model triage

@@ -47,16 +47,18 @@ are in [images](../reference/images.md).
 
 ## Molecule
 
-Molecule's docker driver boots the images under the same contract, never
-`privileged` ([SPEC 7.2](../SPEC.md)).
+Molecule's docker driver boots the images under the `docker run` contract
+plus `NET_ADMIN`, never `privileged` ([SPEC 7.2](../SPEC.md)). The block is
+the platform entry of HQ's Molecule configuration (HQ decision 0016):
 
 ```yaml
 platforms:
-  - name: instance
+  - name: debian13.molecule.test
     image: ghcr.io/denyka/osnova/debian13:<YYYY.MM.DD>@sha256:<index digest>
     pre_build_image: true
     command: /sbin/init
     cgroupns_mode: host
+    capabilities: [NET_ADMIN]
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
     tmpfs:
@@ -66,7 +68,14 @@ platforms:
 ```
 
 `command: /sbin/init` stays: the driver replaces the image's command
-otherwise. Every mount is needed, as for `docker run`. Pin the image by dated
+otherwise. Every mount is needed, as for `docker run`. `NET_ADMIN` is
+Molecule's addition, so that a role loading nftables rules runs in any
+scenario, and no other capability is added. Never pair it with
+`network_mode: host`: on Docker's bridge it reaches only the container's own
+interfaces, routes and netfilter tables. A platform is named
+`<distro>.molecule.test`, a full host name under the reserved `.test`
+domain, so a role that names the host after its inventory name runs
+unchanged. Pin the image by dated
 tag and index digest (see [Pinning](#pinning)); the digests are in each
 release's notes.
 
