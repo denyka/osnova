@@ -1,6 +1,6 @@
 # hq:begin _setup_hygiene/pre_commit_header.yaml.fragment
 minimum_pre_commit_version: "4.0.0"
-# pre-push for a tests hook (HQ, _std_jira); with none it passes at once
+# pre-push for a tests hook; with none it passes at once
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
 # nvm's Node too; unset, pre-commit downloads the newest release, alphas included
@@ -23,7 +23,7 @@ repos:
       # hq:end
   # hq:begin _std_docker/pre_commit_docker.yaml.fragment
   - repo: https://github.com/hadolint/hadolint
-    rev: 362774a60f0f9bec4aabb7c6c367a7c40630ee00  # frozen: v2.16.1
+    rev: 705243a7125060530cad1a88f8b04c39934a8345  # frozen: v2.17.0
     hooks:
       - id: hadolint
       # hq:end
@@ -94,7 +94,7 @@ repos:
       # hq:end
   # hq:begin _std_shell/pre_commit_shellcheck.yaml.fragment
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
+    rev: 8dc88d495a00d8777322d609d3bbeb32fe16bfda  # frozen: v0.12.0.1
     hooks:
       - id: shellcheck
       # an Ansible role's shell under files/ keeps the host's name (files/home/bashrc), which carries no shell
