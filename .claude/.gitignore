@@ -24,6 +24,7 @@ skills/.trash/
 *.keystore
 *.kdbx
 .netrc
+.pypirc
 .env
 .env.*
 *.env

@@ -11,20 +11,45 @@ the versioning scheme is the one `docs/SPEC.md` states.
 
 ### Changed
 
-- Brought to HQ v2026.12: the SPEC declares its types, hosting and visibility and its template deviations in HQ's form; the hygiene, hook, Makefile, gitleaks, dependabot, forge, documentation, harness and runner files take their template blocks. The lint workflow runs the hooks and secret scans, the new shell workflow the suites.
-- The smoke suite moves to `tests/smoke/smoke.sh`, outside `make test`: `make smoke`, `ci.yml` and `release.yml` run it, and without an image it fails instead of skipping.
-- Aligned with HQ's current standard: the Claude settings carry the fleet-skeleton denies (publishing, root-anchored class S reads, gopass, gpg decrypt, git hook and config edits); the security policy, `.gitignore`, `.editorconfig`, `.shellcheckrc`, `.claude/.gitignore`, the test harness and the runner follow HQ's templates.
-- The decision records move from `docs/adr/` to `_decisions/` with an index (HQ SPEC 14), which `CLAUDE.md` points to; the SPEC's Status row names its latest approval only.
-- Aligned with HQ v2027.01: the `tests` hook runs at push, so `make lint` and CI no longer skip it; Node 26.14.0 and setup-node v7.2.0 in the lint workflow; the `.claude` ignore rules add more key and credential files and Terraform state; names take `_` (`make install_hooks`, `make test_shell`, the `no_ai_attribution` hook, the decision record files); the lint workflow scans for secrets before running the hooks; yamllint takes ansible-lint's rules; HQ's hadolint configuration replaces osnova's stricter one and the inline package-rule ignores; the SPEC carries no version or visibility row; the Claude settings no longer allow-list the gate, which runs bare.
 - Aligned with HQ's latest templates: `make clean` comes from HQ's quality block in place of osnova's copy; `.gitignore` ignores Claude Code's nested `.claude/.cc-writes/`; hadolint v2.16.1 in the hook and the CI install, Node 26.15.0 in the lint workflow, and the pre-commit requirements refreshed; `CLAUDE.md` carries the fleet's critical rules, among them a recommendation with its alternatives whenever Claude declines or proposes something.
-- Docs: pinning by dated tag and index digest is documented; the pipeline and Makefile references match the five workflows and `make help`; the required lint check is named `lint`; the decision records take HQ's record shape.
+- Aligned with HQ v2026.12.29: `.claude/settings.json` is HQ's short fleet skeleton plus osnova's own publishing denies, the rest coming from HQ's user-level settings; the test harness counts a missing command as a failure on bash 4 and later; `.dockerignore` excludes more key files and matches at every depth; both `.gitignore` files ignore `.pypirc`; hadolint v2.17.0, shellcheck v0.12.0.1, Node 26.15.1 and the pre-commit requirements refreshed.
+
+### Security
+
+- Molecule's form adds `NET_ADMIN`, and no other capability, never on the host network (HQ decision 0016): the how-to's platform block is HQ's entry, named `debian13.molecule.test` with `capabilities: [NET_ADMIN]`, and the SPEC, the threat model and the README state what the capability reaches. The `docker run` contract still adds no capability. The smoke suite boots a third container under the Molecule form, which must reach `running`.
+
+## [2026.12.23] - 2026-12-23
+
+### Changed
+
 - Docs: HQ's decision records are cited by the numbers HQ regrouped them under (HQ decision 0016 for the Molecule form).
+
+## [2026.12.19] - 2026-12-19
+
+### Changed
+
+- Aligned further with HQ v2026.12.29, ahead of its release: names take `_` (`make install_hooks`, `make test_shell`, the `no_ai_attribution` hook, the decision record files); the lint workflow scans for secrets before running the hooks; yamllint takes ansible-lint's rules; HQ's hadolint configuration replaces osnova's stricter one and the inline package-rule ignores; the SPEC carries no version or visibility row; the Claude settings no longer allow-list the gate, which runs bare.
+- Docs: pinning by dated tag and index digest is documented; the pipeline and Makefile references match the five workflows and `make help`; the required lint check is named `lint`; the decision records take HQ's record shape.
 
 ### Security
 
 - Molecule boots the images without `privileged`: the host's cgroup namespace, the cgroup tree read-write and tmpfs `/run`, `/run/lock`, `/tmp` (HQ decision 0016). The smoke suite boots that form instead of `--privileged`, so no privileged container runs on the publishing runner; it reaches `running` on all six images and both architectures on GitHub's runners.
 - The run contract is that same form: it adds no capability and keeps Docker's default AppArmor profile, with `--tmpfs /run --tmpfs /run/lock --tmpfs /tmp` in place of `--cap-add SYS_ADMIN --security-opt apparmor=unconfined`. The earlier flags still boot the images but are no longer documented or tested. The smoke suite boots the one contract, and a second container under it to compare machine ids.
-- Molecule's form adds `NET_ADMIN`, and no other capability, never on the host network (HQ decision 0016): the how-to's platform block is HQ's entry, named `debian13.molecule.test` with `capabilities: [NET_ADMIN]`, and the SPEC, the threat model and the README state what the capability reaches. The `docker run` contract still adds no capability. The smoke suite boots a third container under the Molecule form, which must reach `running`.
+
+## [2026.12.12] - 2026-12-12
+
+### Changed
+
+- Aligned with HQ v2026.12.29, ahead of its release: the `tests` hook runs at push, so `make lint` and CI no longer skip it; Node 26.14.0 and setup-node v7.2.0 in the lint workflow; the `.claude` ignore rules add more key and credential files and Terraform state.
+
+## [2026.12.09] - 2026-12-09
+
+### Changed
+
+- Brought to HQ v2026.12: the SPEC declares its types, hosting and visibility and its template deviations in HQ's form; the hygiene, hook, Makefile, gitleaks, dependabot, forge, documentation, harness and runner files take their template blocks. The lint workflow runs the hooks and secret scans, the new shell workflow the suites.
+- The smoke suite moves to `tests/smoke/smoke.sh`, outside `make test`: `make smoke`, `ci.yml` and `release.yml` run it, and without an image it fails instead of skipping.
+- Aligned with HQ's current standard: the Claude settings carry the fleet-skeleton denies (publishing, root-anchored class S reads, gopass, gpg decrypt, git hook and config edits); the security policy, `.gitignore`, `.editorconfig`, `.shellcheckrc`, `.claude/.gitignore`, the test harness and the runner follow HQ's templates.
+- The decision records move from `docs/adr/` to `_decisions/` with an index (HQ SPEC 14), which `CLAUDE.md` points to; the SPEC's Status row names its latest approval only.
 
 ## [2026.12.03] - 2026-12-03
 

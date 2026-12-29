@@ -96,8 +96,10 @@ t_assert_nonempty() {
 
 # A command the suite's own shell cannot find (a helper this harness no longer
 # has, a tool absent from PATH) fails the suite instead of passing unseen
-# (bash 4 and later; bash 3.2 ignores it).
-command_not_found_handle() { t_fail "command not found: $1"; return 127; }
+# (bash 4 and later; bash 3.2 ignores it). Bash runs the handler in a process
+# of its own, where a count is lost: it signals the suite's shell, which counts.
+command_not_found_handle() { printf '%s: command not found\n' "$1" >&2; kill -USR1 "$$"; return 127; }
+trap 't_fail "a command was not found"' USR1
 
 # t_scratch VAR [NAME]: a scratch directory under TMPDIR (macOS places a bare
 # `mktemp -d` outside it), its path in VAR, removed on exit. A suite that

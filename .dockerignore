@@ -3,23 +3,32 @@
 # depth. An application image's context is an allow-list: `*` and the `!` lines
 # naming its build input stand above this block, which excludes these again
 # inside every directory they re-include.
-.git
+**/.git
 .gitignore
 **/.env
 **/.env.*
+**/*.env
 **/*.pem
 **/*.key
 **/*.p12
 **/*.pfx
+**/*.ppk
+**/*.jks
+**/*.keystore
+**/*.kdbx
 **/id_rsa
 **/id_ed25519
 **/id_ecdsa
+**/id_dsa
+**/.ssh
+**/.gnupg
 **/.claude
 **/.codex
 **/.docker
 **/.npmrc
 **/.netrc
 **/*.tfvars
+**/*.tfvars.json
 **/*.tfplan
 **/*.age
 **/.vault_pass*
@@ -28,8 +37,8 @@
 **/.venv
 **/.terraform
 **/*.tfstate*
-.tmp
-.dev
+**/.tmp
+**/.dev
 Dockerfile*
 .dockerignore
 # hq:end
